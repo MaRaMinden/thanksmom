@@ -53,8 +53,6 @@ export const en = {
 	'tab.results': 'Results',
 	'tab.decide': 'Decide',
 	'ws.decidedNotice': 'This decision is marked as decided and is read-only.',
-	'later.results': 'The results are coming soon.',
-	'later.decide': 'Recording the decision is coming soon.',
 
 	'save.saving': 'Saving…',
 	'save.saved': 'Saved',
@@ -178,7 +176,64 @@ export const en = {
 	'rate.files.none': 'No files.',
 	'rate.clear': 'Clear rating',
 	'rate.clear.confirm.title': 'Clear this rating?',
-	'rate.clear.confirm.message': 'The value, notes, links and files of this rating will be removed.'
+	'rate.clear.confirm.message': 'The value, notes, links and files of this rating will be removed.',
+
+	'results.error.noWeights':
+		'All weights are 0, so there is nothing to rank. Give at least one criterion a weight above 0.',
+	'results.error.ahpRange': 'Pairwise weights need between 2 and 10 criteria.',
+	'results.empty': 'Add options, criteria and ratings to see results.',
+	'results.whatIfActive': 'What-if weights are active. These results are not saved.',
+	'results.ranking': 'Ranking',
+	'results.col.rank': 'Rank',
+	'results.col.option': 'Option',
+	'results.col.score': 'Score',
+	'results.col.range': 'Range',
+	'results.col.win': 'Win chance',
+	'results.ranking.none': 'No option is ranked yet.',
+	'results.chart.scores': 'Scores with ranges',
+	'results.chart.scoresLabel': 'Bar chart of option scores with min–max range whiskers',
+	'results.chart.contrib': 'Score contribution per criterion',
+	'results.chart.contribLabel':
+		'Stacked bar chart of each option’s score contribution by criterion',
+	'results.excluded': 'Excluded options',
+	'results.excluded.none': 'No option is excluded.',
+	'results.excluded.reason':
+		'{criterion}: {value} is worse than the must-have threshold {threshold}',
+	'results.atRisk': 'At risk',
+	'results.atRisk.none': 'No option is at risk.',
+	'results.atRisk.item':
+		'{option}: the min–max range crosses the must-have threshold on {criteria}',
+	'results.incomplete': 'Incomplete options',
+	'results.incomplete.none': 'No option is incomplete.',
+	'results.incomplete.item': '{option}: missing {missing} (partial score {score}, not ranked)',
+	'results.sensitivity': 'Sensitivity',
+	'results.sensitivity.none': 'Sensitivity needs at least one ranked option.',
+	'results.col.criterion': 'Criterion',
+	'results.col.weight': 'Weight',
+	'results.col.interval': 'Winner stays the same while the weight is between',
+	'results.col.flag': 'Sensitivity',
+	'results.interval': 'Winner stays the same while {criterion} weight is between {lo} % and {hi} %',
+	'results.sensitive': 'decision is sensitive to this weight',
+	'results.notSensitive': 'stable',
+	'results.notices': 'Notices',
+	'results.notices.none': 'No notices.',
+	'notice.tie': 'The top score is tied between {options}.',
+	'notice.ahp':
+		'The pairwise comparisons contradict each other (CR = {cr}). Consider revising them.',
+	'notice.uncertain': 'The ranking is uncertain: the top option wins only {pct} % of simulations.',
+	'results.seed': 'Monte Carlo seed: {seed}',
+	'results.seed.rerun': 'Re-run with new seed',
+	'whatif.title': 'What-if weights',
+	'whatif.hint':
+		'Move the sliders to see how the ranking would change. Nothing is saved unless you apply the weights.',
+	'whatif.slider': '{name} what-if weight',
+	'whatif.normalised': '{value} % of total',
+	'whatif.reset': 'Reset',
+	'whatif.apply': 'Apply as direct weights',
+	'whatif.apply.title': 'Apply these weights?',
+	'whatif.apply.message':
+		'The decision switches to direct weighting and these weights replace the stored ones.',
+	'whatif.apply.confirm': 'Apply'
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string };

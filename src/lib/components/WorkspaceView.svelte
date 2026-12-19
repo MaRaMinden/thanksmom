@@ -90,18 +90,22 @@
 	</div>
 
 	<div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} class="mt-4">
-		<fieldset disabled={ws.readOnly} class="min-w-0">
-			{#if tab === 'setup'}
-				<SetupTab {ws} />
-			{:else if tab === 'weights'}
-				<WeightsTab {ws} />
-			{:else if tab === 'rate'}
-				<RateTab {ws} />
-			{:else if tab === 'results'}
-				<ResultsTab />
-			{:else}
-				<DecideTab />
-			{/if}
-		</fieldset>
+		{#if tab === 'results'}
+			<!-- Outside the read-only fieldset: what-if never persists, so it works on decided decisions. -->
+			<ResultsTab {ws} />
+		{:else if tab === 'decide'}
+			<!-- Outside the fieldset: Reopen and the decision note stay editable when decided. -->
+			<DecideTab {ws} />
+		{:else}
+			<fieldset disabled={ws.readOnly} class="min-w-0">
+				{#if tab === 'setup'}
+					<SetupTab {ws} />
+				{:else if tab === 'weights'}
+					<WeightsTab {ws} />
+				{:else}
+					<RateTab {ws} />
+				{/if}
+			</fieldset>
+		{/if}
 	</div>
 </main>

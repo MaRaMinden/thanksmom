@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import type { Workspace } from '$lib/client/workspace.svelte';
+	let { ws }: { ws: Workspace } = $props();
 </script>
 
-<p class="text-slate-700">{t('later.decide')}</p>
+<p>{ws.id}</p>

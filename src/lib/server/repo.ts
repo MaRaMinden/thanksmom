@@ -359,6 +359,13 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			};
 		},
 
+		listAttachments(id: string): AttachmentMeta[] {
+			row(id);
+			return db
+				.all<AttRow>('SELECT * FROM attachments WHERE decision_id = ? ORDER BY created_at, id', id)
+				.map((a) => repo.attachmentMeta(id, a.id));
+		},
+
 		/** Meta + on-disk path of an attachment of that decision (404 otherwise). */
 		getAttachment(id: string, attId: string) {
 			return { meta: repo.attachmentMeta(id, attId), path: filePath(attId) };

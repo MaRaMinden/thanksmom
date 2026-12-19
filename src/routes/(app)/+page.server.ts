@@ -4,5 +4,8 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = (event) => {
 	getActor(event);
-	return { decisions: getRepo().list() };
+	const templates = getRepo()
+		.listTemplates()
+		.map((x) => ({ id: x.id, name: x.name }));
+	return { templates };
 };

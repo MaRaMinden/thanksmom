@@ -150,6 +150,7 @@ describe('orphan cleanup and attachments', () => {
 		const f = env.repo.getAttachment(id, att.id);
 		expect(f.path).toBe(join(env.filesDir, att.id)); // never the user's filename
 		expect(env.repo.attachmentMeta(id, att.id)).toMatchObject({ filename: 'a.pdf', sizeBytes: 10 });
+		expect(env.repo.listAttachments(id).map((a) => a.id)).toEqual([att.id]);
 		const tooBig = makeEnv(5);
 		try {
 			const t = tooBig.repo.create('owner');

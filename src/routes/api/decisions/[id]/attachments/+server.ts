@@ -3,6 +3,9 @@ import { api } from '$lib/server/http';
 import { RepoError } from '$lib/server/repo';
 import type { RequestHandler } from './$types';
 
+export const GET: RequestHandler = (event) =>
+	api(event, ({ repo }) => repo.listAttachments(event.params.id));
+
 export const POST: RequestHandler = (event) =>
 	api(event, async ({ repo }) => {
 		const declared = Number(event.request.headers.get('content-length'));

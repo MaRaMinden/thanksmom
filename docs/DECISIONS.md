@@ -14,3 +14,4 @@ One line each: date, question, choice, reason.
 - 2026-12-19 · Rating scale-range check · exposed as `checkRatingAgainstCriterion` / `checkRatingsAgainstDoc` (needs criterion context), while `RatingSchema` itself enforces min ≤ value ≤ max · zod object cannot see the criterion.
 - 2026-12-19 · Tie rank tolerance · scores within 1e-9 share a rank; Monte Carlo ties within 1e-12 split 1/k.
 - 2026-12-19 · ID validation · `z.uuid()` (strict RFC UUID) so test fixtures use v4-shaped ids.
+- 2026-12-19 · Docker build verification · the repo Dockerfile fails in this sandbox only because the egress proxy MITMs TLS (npm SELF_SIGNED_CERT_IN_CHAIN); verified with a temp copy that adds the proxy CA (NODE_EXTRA_CA_CERTS) — build succeeds. Repo Dockerfile unchanged.

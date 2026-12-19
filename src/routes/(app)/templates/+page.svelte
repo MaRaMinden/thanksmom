@@ -36,9 +36,7 @@
 			{:else}
 				<ul class="mt-2 space-y-2" data-testid={`templates-${group.id}`}>
 					{#each group.list as tpl (tpl.id)}
-						<li
-							class="flex flex-wrap items-start justify-between gap-2 rounded border bg-white p-3"
-						>
+						<li class="flex flex-wrap items-start justify-between gap-2 card">
 							<div class="min-w-0">
 								<p class="font-medium" data-testid="template-name">{tpl.name}</p>
 								{#if tpl.description}<p class="text-sm text-slate-700">{tpl.description}</p>{/if}
@@ -50,7 +48,7 @@
 							</div>
 							<div class="flex gap-2">
 								<a
-									class="rounded border bg-white px-2 py-1"
+									class="btn btn-secondary btn-sm"
 									href={`/?template=${encodeURIComponent(tpl.id)}`}
 									aria-label={t('templates.use', { name: tpl.name })}
 								>
@@ -58,7 +56,7 @@
 								</a>
 								{#if !tpl.builtin}
 									<button
-										class="rounded border border-red-700 px-2 py-1 text-red-800"
+										class="btn btn-sm btn-danger"
 										aria-label={t('templates.delete', { name: tpl.name })}
 										onclick={() => {
 											toDelete = { id: tpl.id, name: tpl.name };

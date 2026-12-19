@@ -101,7 +101,7 @@
 						<label class="flex items-center gap-1 text-sm">
 							<span class="sr-only">{t('weights.direct.input', { name: c.name })}</span>
 							<input
-								class="w-20 rounded border px-2 py-1"
+								class="w-20 btn btn-secondary btn-sm"
 								type="number"
 								min="0"
 								max="100"
@@ -136,12 +136,12 @@
 						{const v = $derived(getJudgment(doc.ahpJudgments, p.a.id, p.b.id))}
 						{const pos = $derived(v === null ? AHP_MID : valueToPos(v))}
 						{const words = $derived(label(p.a.name, p.b.name, v ?? 1))}
-						<li class="rounded border bg-white p-3">
+						<li class="card">
 							<div class="flex items-center justify-between gap-2 text-sm font-medium">
 								<label for={`ahp-${p.key}`}>{t('ahp.pair', { a: p.a.name, b: p.b.name })}</label>
 								{#if v !== null}
 									<button
-										class="rounded border px-2 py-0.5 text-xs font-normal"
+										class="btn btn-sm btn-secondary font-normal"
 										aria-label={`${t('ahp.reset')}: ${p.a.name} vs ${p.b.name}`}
 										onclick={() => ws.clearJudgment(p.a.id, p.b.id)}
 									>

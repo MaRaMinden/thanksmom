@@ -31,7 +31,7 @@
 	<h2 id="confirm-title" class="text-lg font-semibold">{title}</h2>
 	<p class="mt-2 text-slate-700">{message}</p>
 	<div class="mt-4 flex justify-end gap-2">
-		<button class="rounded border px-3 py-1" onclick={() => (open = false)}>
+		<button class="btn btn-secondary" onclick={() => (open = false)}>
 			{t('common.cancel')}
 		</button>
 		<button

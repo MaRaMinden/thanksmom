@@ -32,7 +32,7 @@
 		<label class="block">
 			<span class="block text-sm font-medium">{t('setup.title')}</span>
 			<input
-				class="w-full rounded border px-2 py-1"
+				class="input"
 				bind:value={doc.title}
 				aria-invalid={doc.title.trim() === ''}
 				oninput={() => ws.touch()}
@@ -44,11 +44,8 @@
 		{/if}
 		<label class="block">
 			<span class="block text-sm font-medium">{t('setup.description')}</span>
-			<textarea
-				class="w-full rounded border px-2 py-1"
-				rows="3"
-				bind:value={doc.description}
-				oninput={() => ws.touch()}></textarea>
+			<textarea class="input" rows="3" bind:value={doc.description} oninput={() => ws.touch()}
+			></textarea>
 		</label>
 	</section>
 
@@ -59,19 +56,19 @@
 		{/if}
 		<ul class="mt-2 space-y-2" data-testid="criterion-list">
 			{#each doc.criteria as c, i (c.id)}
-				<li class="rounded border bg-white p-3" data-testid="criterion-item">
+				<li class="card" data-testid="criterion-item">
 					<div class="flex flex-wrap items-end gap-2">
 						<label class="min-w-48 flex-1">
 							<span class="block text-sm">{t('setup.criterion.name')}</span>
 							<input
-								class="w-full rounded border px-2 py-1"
+								class="input"
 								bind:value={c.name}
 								aria-invalid={c.name.trim() === ''}
 								oninput={() => ws.touch()}
 							/>
 						</label>
 						<button
-							class="rounded border px-2 py-1"
+							class="btn btn-secondary btn-sm"
 							disabled={i === 0}
 							aria-label={`${t('common.moveUp')}: ${c.name}`}
 							onclick={() => ws.move('criteria', i, -1)}
@@ -79,7 +76,7 @@
 							↑
 						</button>
 						<button
-							class="rounded border px-2 py-1"
+							class="btn btn-secondary btn-sm"
 							disabled={i === doc.criteria.length - 1}
 							aria-label={`${t('common.moveDown')}: ${c.name}`}
 							onclick={() => ws.move('criteria', i, 1)}
@@ -87,7 +84,7 @@
 							↓
 						</button>
 						<button
-							class="rounded border border-red-700 px-2 py-1 text-red-700"
+							class="btn btn-danger"
 							aria-label={`${t('common.delete')}: ${c.name}`}
 							onclick={() => ws.removeCriterion(c.id)}
 						>
@@ -99,7 +96,9 @@
 					{/if}
 					<details
 						class="mt-2"
-						open={openIds.includes(c.id)}
+						{@attach (el) => {
+							if (openIds.includes(c.id)) el.open = true;
+						}}
 						ontoggle={(e) => setOpen(c.id, e.currentTarget.open)}
 					>
 						<summary class="cursor-pointer text-sm">
@@ -109,7 +108,7 @@
 							<label class="block sm:col-span-2">
 								<span class="block text-sm">{t('setup.criterion.description')}</span>
 								<textarea
-									class="w-full rounded border px-2 py-1"
+									class="input"
 									rows="2"
 									bind:value={c.description}
 									oninput={() => ws.touch()}></textarea>
@@ -117,7 +116,7 @@
 							<label class="block">
 								<span class="block text-sm">{t('setup.criterion.kind')}</span>
 								<select
-									class="w-full rounded border px-2 py-1"
+									class="input"
 									value={c.kind}
 									onchange={(e) => ws.setKind(c, e.currentTarget.value as 'scale' | 'raw')}
 								>
@@ -128,7 +127,7 @@
 							<label class="block">
 								<span class="block text-sm">{t('setup.criterion.unit')}</span>
 								<input
-									class="w-full rounded border px-2 py-1"
+									class="input"
 									value={c.unit ?? ''}
 									oninput={(e) => {
 										c.unit = e.currentTarget.value.trim() === '' ? null : e.currentTarget.value;
@@ -139,7 +138,7 @@
 							<label class="block">
 								<span class="block text-sm">{t('setup.criterion.worst')}</span>
 								<input
-									class="w-full rounded border px-2 py-1"
+									class="input"
 									type="number"
 									step="any"
 									value={c.worst}
@@ -153,7 +152,7 @@
 							<label class="block">
 								<span class="block text-sm">{t('setup.criterion.best')}</span>
 								<input
-									class="w-full rounded border px-2 py-1"
+									class="input"
 									type="number"
 									step="any"
 									value={c.best}
@@ -176,7 +175,7 @@
 								<label class="block">
 									<span class="block text-sm">{t('setup.criterion.step')}</span>
 									<input
-										class="w-full rounded border px-2 py-1"
+										class="input"
 										type="number"
 										step="any"
 										min="0"
@@ -205,7 +204,7 @@
 									<label class="mt-2 block max-w-xs">
 										<span class="block text-sm">{t('setup.criterion.threshold')}</span>
 										<input
-											class="w-full rounded border px-2 py-1"
+											class="input"
 											type="number"
 											step="any"
 											value={c.mustHaveThreshold}
@@ -235,9 +234,9 @@
 		>
 			<label class="flex-1">
 				<span class="block text-sm">{t('setup.criterion.new')}</span>
-				<input class="w-full rounded border px-2 py-1" bind:value={newCriterion} />
+				<input class="input" bind:value={newCriterion} />
 			</label>
-			<button class="rounded bg-blue-700 px-3 py-1 text-white">{t('setup.criterion.add')}</button>
+			<button class="btn btn-primary">{t('setup.criterion.add')}</button>
 		</form>
 	</section>
 </div>

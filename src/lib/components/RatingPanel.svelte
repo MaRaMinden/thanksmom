@@ -98,11 +98,11 @@
 	}
 
 	const sizeLabel = (n: number) => (n < 1024 ? `${n} B` : `${Math.ceil(n / 1024)} KB`);
-	const field = 'w-full rounded border px-2 py-1';
+	const field = 'input';
 </script>
 
 <aside
-	class="space-y-4 rounded border bg-white p-4"
+	class="card slide-in space-y-4 lg:sticky lg:top-4 lg:self-start"
 	aria-labelledby="panel-h"
 	data-testid="rating-panel"
 >
@@ -110,7 +110,7 @@
 		<h2 id="panel-h" class="text-lg font-semibold">
 			{t('rate.panel.title', { option: option.name, criterion: criterion.name })}
 		</h2>
-		<button class="rounded border px-2 py-1" onclick={onclose}>{t('common.close')}</button>
+		<button class="btn btn-secondary btn-sm" onclick={onclose}>{t('common.close')}</button>
 	</div>
 	<p class="text-sm text-slate-700">
 		{t(criterion.kind === 'scale' ? 'rate.panel.scale' : 'rate.panel.raw', {
@@ -217,7 +217,7 @@
 					<div class="flex gap-1" role="group" aria-label={t('rate.editorMode')}>
 						<button
 							type="button"
-							class={['rounded border px-2 py-0.5 text-sm', tab === 'write' && 'bg-slate-200']}
+							class={['btn btn-sm btn-secondary', tab === 'write' && 'bg-accent-100']}
 							aria-pressed={tab === 'write'}
 							onclick={() => (tab = 'write')}
 						>
@@ -225,7 +225,7 @@
 						</button>
 						<button
 							type="button"
-							class={['rounded border px-2 py-0.5 text-sm', tab === 'preview' && 'bg-slate-200']}
+							class={['btn btn-sm btn-secondary', tab === 'preview' && 'bg-accent-100']}
 							aria-pressed={tab === 'preview'}
 							onclick={() => (tab = 'preview')}
 						>
@@ -242,7 +242,7 @@
 						oninput={() => ws.ratingsChanged()}></textarea>
 				{:else}
 					<div
-						class="prose-sm min-h-24 rounded border bg-slate-50 p-2 text-sm [&_a]:text-blue-800 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5"
+						class="prose-sm min-h-24 rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm [&_a]:text-accent-700 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5"
 						data-testid="justification-preview"
 					>
 						{#if r.justification.trim() === ''}
@@ -275,7 +275,7 @@
 							{const name = $derived(a?.filename ?? id)}
 							<li class="flex items-center gap-2 text-sm">
 								<a
-									class="text-blue-800 underline"
+									class="text-accent-700 underline"
 									href={`/api/decisions/${ws.id}/attachments/${id}`}
 									download={a?.filename}
 									aria-label={t('rate.download', { name })}
@@ -285,7 +285,7 @@
 								{#if a}<span class="text-slate-700">{sizeLabel(a.sizeBytes)}</span>{/if}
 								<button
 									type="button"
-									class="rounded border px-1.5 text-xs"
+									class="btn btn-sm btn-secondary"
 									aria-label={t('rate.deleteFile', { name })}
 									onclick={() => ws.deleteAttachment(option.id, criterion.id, id)}
 								>
@@ -304,11 +304,7 @@
 				{/if}
 			</fieldset>
 
-			<button
-				type="button"
-				class="rounded border border-red-700 px-3 py-1 text-red-700"
-				onclick={() => (confirmClear = true)}
-			>
+			<button type="button" class="btn btn-danger" onclick={() => (confirmClear = true)}>
 				{t('rate.clear')}
 			</button>
 		{/if}

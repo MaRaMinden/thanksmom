@@ -28,6 +28,7 @@ export const en = {
 	'nav.main': 'Main',
 	'nav.decisions': 'Decisions',
 	'nav.home': 'All decisions',
+	'nav.menu': 'Menu',
 	'nav.new': 'New decision',
 	'nav.templates': 'Templates',
 	'status.draft': 'Draft',

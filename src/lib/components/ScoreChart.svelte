@@ -46,7 +46,14 @@
 			<text x={labelW - 6} y="21" text-anchor="end" font-size="12" fill="#334155">
 				{r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name}
 			</text>
-			<rect x={labelW} y="8" width={x(r.score) - labelW} height="18" fill="#1d4ed8" rx="2" />
+			<rect
+				x={labelW}
+				y="8"
+				width={x(r.score) - labelW}
+				height="18"
+				fill="var(--color-accent-600)"
+				rx="4"
+			/>
 			<!-- range whisker: min–max -->
 			<line x1={x(r.min)} x2={x(r.max)} y1="17" y2="17" stroke="#0f172a" stroke-width="1.5" />
 			<line x1={x(r.min)} x2={x(r.min)} y1="11" y2="23" stroke="#0f172a" stroke-width="1.5" />

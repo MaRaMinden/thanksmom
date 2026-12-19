@@ -46,31 +46,40 @@
 <svelte:document onvisibilitychange={flushOnHide} />
 <svelte:window onpagehide={() => void ws.flushAll(true)} />
 
-<main class="p-4 md:p-6">
+<main class="mx-auto max-w-5xl p-4 md:p-8">
 	<header class="flex flex-wrap items-center justify-between gap-2">
-		<h1 class="text-2xl font-semibold" data-testid="workspace-title">{ws.doc.title}</h1>
+		<h1 class="text-2xl font-semibold tracking-tight" data-testid="workspace-title">
+			{ws.doc.title}
+		</h1>
 		<SaveIndicator state={ws.saveState} onretry={() => void ws.retryAll()} />
 	</header>
 
 	{#if ws.saveState === 'conflict'}
 		<div
 			role="alert"
-			class="mt-3 flex items-center gap-3 rounded bg-red-100 p-3 text-red-900"
+			class="mt-3 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-red-900"
 			data-testid="conflict-notice"
 		>
 			<span>{t('save.conflict')}</span>
-			<button class="rounded border border-red-900 px-3 py-1" onclick={() => location.reload()}>
+			<button class="btn btn-secondary" onclick={() => location.reload()}>
 				{t('save.reload')}
 			</button>
 		</div>
 	{/if}
 	{#if ws.readOnly}
-		<p role="status" class="mt-3 rounded bg-green-100 p-2 text-green-900">
+		<p
+			role="status"
+			class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900"
+		>
 			{t('ws.decidedNotice')}
 		</p>
 	{/if}
 
-	<div role="tablist" aria-label={t('ws.tabs')} class="mt-4 flex flex-wrap gap-1 border-b">
+	<div
+		role="tablist"
+		aria-label={t('ws.tabs')}
+		class="mt-5 flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]"
+	>
 		{#each TABS as id (id)}
 			<button
 				role="tab"
@@ -79,8 +88,10 @@
 				aria-controls="tabpanel"
 				tabindex={tab === id ? 0 : -1}
 				class={[
-					'rounded-t border border-b-0 px-4 py-2',
-					tab === id ? 'bg-white font-semibold' : 'bg-slate-100'
+					'-mb-px shrink-0 cursor-pointer rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150',
+					tab === id
+						? 'border-accent-600 text-accent-700'
+						: 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
 				]}
 				onclick={() => select(id)}
 				onkeydown={onKey}

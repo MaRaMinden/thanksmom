@@ -16,12 +16,12 @@
 				type="password"
 				required
 				autocomplete="current-password"
-				class="mt-1 w-full rounded border px-2 py-1"
+				class="mt-1 input"
 			/>
 		</div>
 		{#if form?.error}
 			<p role="alert" class="text-sm text-red-700">{form.error}</p>
 		{/if}
-		<button class="rounded bg-slate-800 px-3 py-1 text-white">{t('login.submit')}</button>
+		<button class="btn btn-primary w-full">{t('login.submit')}</button>
 	</form>
 </main>

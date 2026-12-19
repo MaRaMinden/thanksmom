@@ -21,10 +21,29 @@
 </script>
 
 {#if state !== 'conflict'}
-	<div class="flex items-center gap-2 text-sm" data-testid="save-indicator">
-		<span role="status" class={bad ? 'font-medium text-red-700' : 'text-slate-700'}>{text}</span>
+	<div class="flex items-center gap-2" data-testid="save-indicator">
+		<span
+			role="status"
+			class={[
+				'pill transition-colors duration-200',
+				bad
+					? 'border-red-200 bg-red-50 font-medium text-red-800'
+					: state === 'saved'
+						? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+						: 'border-slate-200 bg-white text-slate-700'
+			]}
+		>
+			<span
+				aria-hidden="true"
+				class={[
+					'h-2 w-2 rounded-full',
+					bad ? 'bg-red-600' : state === 'saved' ? 'bg-emerald-600' : 'animate-pulse bg-slate-400'
+				]}
+			></span>
+			{text}
+		</span>
 		{#if state === 'failed'}
-			<button class="rounded border border-red-700 px-2 py-0.5 text-red-700" onclick={onretry}>
+			<button class="btn btn-sm btn-danger" onclick={onretry}>
 				{t('save.retry')}
 			</button>
 		{/if}

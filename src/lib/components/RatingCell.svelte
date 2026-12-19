@@ -31,9 +31,9 @@
 
 <button
 	class={[
-		'flex h-full min-h-14 w-full flex-col items-start justify-center rounded border px-2 py-1 text-left',
-		agg ? 'bg-white' : 'border-dashed bg-slate-50 text-slate-500',
-		selected && 'ring-2 ring-blue-700',
+		'flex h-full min-h-14 w-full cursor-pointer flex-col items-start justify-center rounded-lg border px-2.5 py-1.5 text-left transition-[background-color,border-color,box-shadow] duration-150 hover:border-accent-500 hover:shadow-sm',
+		agg ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50 text-slate-600',
+		selected && 'ring-2 ring-accent-600',
 		outOfRange && 'border-red-600'
 	]}
 	aria-pressed={selected}

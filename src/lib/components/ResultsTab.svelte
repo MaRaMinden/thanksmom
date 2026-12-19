@@ -71,16 +71,16 @@
 {:else}
 	<div class="space-y-8" data-testid="results">
 		{#if active}
-			<p role="status" class="rounded bg-amber-100 p-2 text-amber-900" data-testid="whatif-banner">
+			<p role="status" class="notice" data-testid="whatif-banner">
 				{t('results.whatIfActive')}
 			</p>
 		{/if}
 		{#if result.error === 'NO_WEIGHTS'}
-			<p role="alert" class="rounded bg-amber-100 p-2 text-amber-900">
+			<p role="alert" class="notice">
 				{t('results.error.noWeights')}
 			</p>
 		{:else if result.error === 'AHP_RANGE'}
-			<p role="alert" class="rounded bg-amber-100 p-2 text-amber-900">
+			<p role="alert" class="notice">
 				{t('results.error.ahpRange')}
 			</p>
 		{/if}
@@ -130,7 +130,7 @@
 				<p class="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
 					<span data-testid="seed">{t('results.seed', { seed: doc.mcSeed })}</span>
 					<button
-						class="rounded border bg-white px-2 py-1 disabled:opacity-50"
+						class="btn btn-secondary btn-sm disabled:opacity-50"
 						disabled={ws.readOnly}
 						onclick={newSeed}
 					>
@@ -250,7 +250,7 @@
 			{/if}
 		</section>
 
-		<section aria-labelledby="res-whatif" class="rounded border bg-white p-4" data-testid="whatif">
+		<section aria-labelledby="res-whatif" class="card" data-testid="whatif">
 			<h2 id="res-whatif" class="text-lg font-semibold">{t('whatif.title')}</h2>
 			<p class="text-sm text-slate-700">{t('whatif.hint')}</p>
 			<ul class="mt-3 space-y-2">
@@ -277,15 +277,11 @@
 				{/each}
 			</ul>
 			<div class="mt-3 flex flex-wrap gap-2">
-				<button
-					class="rounded border bg-white px-3 py-1 disabled:opacity-50"
-					disabled={!active}
-					onclick={() => (whatIf = null)}
-				>
+				<button class="btn btn-secondary" disabled={!active} onclick={() => (whatIf = null)}>
 					{t('whatif.reset')}
 				</button>
 				<button
-					class="rounded bg-blue-700 px-3 py-1 text-white disabled:opacity-50"
+					class="btn btn-primary"
 					disabled={!active || ws.readOnly || rawSum <= 0}
 					onclick={() => (applyOpen = true)}
 				>

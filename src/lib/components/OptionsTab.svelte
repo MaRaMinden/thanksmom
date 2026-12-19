@@ -24,19 +24,19 @@
 		{/if}
 		<ul class="mt-2 space-y-2" data-testid="option-list">
 			{#each doc.options as option, i (option.id)}
-				<li class="rounded border bg-white p-3" data-testid="option-item">
+				<li class="card" data-testid="option-item">
 					<div class="flex flex-wrap items-end gap-2">
 						<label class="min-w-48 flex-1">
 							<span class="block text-sm">{t('setup.option.name')}</span>
 							<input
-								class="w-full rounded border px-2 py-1"
+								class="input"
 								bind:value={option.name}
 								aria-invalid={option.name.trim() === ''}
 								oninput={() => ws.touch()}
 							/>
 						</label>
 						<button
-							class="rounded border px-2 py-1"
+							class="btn btn-secondary btn-sm"
 							disabled={i === 0}
 							aria-label={`${t('common.moveUp')}: ${option.name}`}
 							onclick={() => ws.move('options', i, -1)}
@@ -44,7 +44,7 @@
 							↑
 						</button>
 						<button
-							class="rounded border px-2 py-1"
+							class="btn btn-secondary btn-sm"
 							disabled={i === doc.options.length - 1}
 							aria-label={`${t('common.moveDown')}: ${option.name}`}
 							onclick={() => ws.move('options', i, 1)}
@@ -52,7 +52,7 @@
 							↓
 						</button>
 						<button
-							class="rounded border border-red-700 px-2 py-1 text-red-700"
+							class="btn btn-danger"
 							aria-label={`${t('common.delete')}: ${option.name}`}
 							onclick={() => ws.removeOption(option.id)}
 						>
@@ -70,7 +70,7 @@
 							<label class="block">
 								<span class="block text-sm">{t('setup.option.description')}</span>
 								<textarea
-									class="w-full rounded border px-2 py-1"
+									class="input"
 									rows="2"
 									bind:value={option.description}
 									oninput={() => ws.touch()}></textarea>
@@ -97,9 +97,9 @@
 		>
 			<label class="flex-1">
 				<span class="block text-sm">{t('setup.option.new')}</span>
-				<input class="w-full rounded border px-2 py-1" bind:value={newOption} />
+				<input class="input" bind:value={newOption} />
 			</label>
-			<button class="rounded bg-blue-700 px-3 py-1 text-white">{t('setup.option.add')}</button>
+			<button class="btn btn-primary">{t('setup.option.add')}</button>
 		</form>
 	</section>
 </div>

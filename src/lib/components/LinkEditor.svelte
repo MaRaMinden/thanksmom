@@ -47,13 +47,13 @@
 						href={link.url}
 						target="_blank"
 						rel="noopener noreferrer nofollow"
-						class="text-blue-800 underline"
+						class="text-accent-700 underline"
 					>
 						{link.title ?? link.url}
 					</a>
 					<button
 						type="button"
-						class="rounded border px-1.5 text-xs"
+						class="btn btn-sm btn-secondary"
 						{disabled}
 						aria-label={t('links.removeLabel', { name: link.title ?? link.url })}
 						onclick={() => {
@@ -72,7 +72,7 @@
 			<label class="text-sm">
 				<span class="block">{t('links.url')}</span>
 				<input
-					class="w-full rounded border px-2 py-1"
+					class="input"
 					type="url"
 					bind:value={url}
 					aria-invalid={invalid}
@@ -87,7 +87,7 @@
 			<label class="text-sm">
 				<span class="block">{t('links.title')}</span>
 				<input
-					class="w-full rounded border px-2 py-1"
+					class="input"
 					bind:value={title}
 					onkeydown={(e) => {
 						if (e.key === 'Enter') {
@@ -97,7 +97,7 @@
 					}}
 				/>
 			</label>
-			<button type="button" class="rounded border px-3 py-1" onclick={add}>{t('links.add')}</button>
+			<button type="button" class="btn btn-secondary" onclick={add}>{t('links.add')}</button>
 		</div>
 		{#if invalid}
 			<p role="alert" class="mt-1 text-sm text-red-700">{t('links.invalid')}</p>

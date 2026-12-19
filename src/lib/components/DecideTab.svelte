@@ -117,7 +117,7 @@
 			<label class="block max-w-sm">
 				<span class="block text-sm font-medium">{t('decide.chosen')}</span>
 				<select
-					class="w-full rounded border px-2 py-1"
+					class="input"
 					value={chosen ?? ''}
 					disabled={decided}
 					onchange={(e) => choose(e.currentTarget.value)}
@@ -129,7 +129,7 @@
 				</select>
 			</label>
 			{#if differs}
-				<p role="status" class="rounded bg-amber-100 p-2 text-amber-900" data-testid="differs-note">
+				<p role="status" class="notice" data-testid="differs-note">
 					{t('decide.differs', { top: name(top) })}
 				</p>
 			{/if}
@@ -138,7 +138,7 @@
 		<label class="block">
 			<span class="block text-sm font-medium">{t('decide.note')}</span>
 			<textarea
-				class="w-full rounded border px-2 py-1"
+				class="input"
 				rows="6"
 				bind:value={doc.decisionNote}
 				oninput={() => ws.touch()}
@@ -147,22 +147,18 @@
 
 		<div class="flex flex-wrap items-center gap-3">
 			{#if decided}
-				<button class="rounded border bg-white px-3 py-1" onclick={reopen}>
+				<button class="btn btn-secondary" onclick={reopen}>
 					{t('decide.reopen')}
 				</button>
 				<span data-testid="decided-on">
 					{t('decide.decidedOn', { date: (doc.decidedAt ?? '').slice(0, 10) })}
 				</span>
 			{:else}
-				<button
-					class="rounded bg-blue-700 px-3 py-1 text-white disabled:opacity-50"
-					disabled={!chosen}
-					onclick={markDecided}
-				>
+				<button class="btn btn-primary" disabled={!chosen} onclick={markDecided}>
 					{t('decide.markDecided')}
 				</button>
 			{/if}
-			<a class="rounded border bg-white px-3 py-1" href={`/d/${ws.id}/report.md`} download>
+			<a class="btn btn-secondary" href={`/d/${ws.id}/report.md`} download>
 				{t('decide.report')}
 			</a>
 		</div>
@@ -173,18 +169,13 @@
 		{#if ws.shareToken}
 			<label class="block">
 				<span class="block text-sm font-medium">{t('decide.share.url')}</span>
-				<input
-					class="w-full rounded border bg-slate-50 px-2 py-1"
-					readonly
-					value={shareUrl}
-					data-testid="share-url"
-				/>
+				<input class="input bg-slate-50" readonly value={shareUrl} data-testid="share-url" />
 			</label>
 			<div class="flex flex-wrap items-center gap-2">
-				<button class="rounded border bg-white px-3 py-1" onclick={copy}>
+				<button class="btn btn-secondary" onclick={copy}>
 					{t('decide.share.copy')}
 				</button>
-				<button class="rounded border border-red-700 px-3 py-1 text-red-800" onclick={revokeShare}>
+				<button class="btn btn-danger" onclick={revokeShare}>
 					{t('decide.share.revoke')}
 				</button>
 				<span role="status" class="text-sm text-green-800">
@@ -193,7 +184,7 @@
 			</div>
 		{:else}
 			<p class="text-slate-700">{t('decide.share.none')}</p>
-			<button class="rounded border bg-white px-3 py-1" onclick={createShare}>
+			<button class="btn btn-secondary" onclick={createShare}>
 				{t('decide.share.create')}
 			</button>
 		{/if}
@@ -204,12 +195,9 @@
 		<form class="flex flex-wrap items-end gap-2" onsubmit={saveTemplate}>
 			<label class="min-w-48 flex-1">
 				<span class="block text-sm font-medium">{t('decide.template.name')}</span>
-				<input class="w-full rounded border px-2 py-1" bind:value={tplName} required />
+				<input class="input" bind:value={tplName} required />
 			</label>
-			<button
-				class="rounded border bg-white px-3 py-1 disabled:opacity-50"
-				disabled={!tplName.trim()}
-			>
+			<button class="btn btn-secondary" disabled={!tplName.trim()}>
 				{t('decide.template.save')}
 			</button>
 		</form>

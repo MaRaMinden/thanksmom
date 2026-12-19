@@ -26,7 +26,7 @@ test('accessibility (E2E 9): list, results tab and share page have no serious vi
 	await openTab(page, 'Results');
 	await expectNoSeriousViolations(page); // empty results state
 	await buildF1(page);
-	for (const tab of ['Setup', 'Weights', 'Rate'] as const) {
+	for (const tab of ['Setup', 'Weights', 'Options', 'Rate'] as const) {
 		await openTab(page, tab);
 		await expectNoSeriousViolations(page);
 	}
@@ -61,7 +61,7 @@ test('375 px layout: no horizontal page overflow on list, rate and results', asy
 	expect(await overflow()).toBeLessThanOrEqual(0);
 	await createDecision(page, 'Mobile');
 	await buildF1(page);
-	for (const tab of ['Setup', 'Weights', 'Rate', 'Results', 'Decide'] as const) {
+	for (const tab of ['Setup', 'Weights', 'Options', 'Rate', 'Results', 'Decide'] as const) {
 		await openTab(page, tab);
 		expect(await overflow(), tab).toBeLessThanOrEqual(0);
 	}

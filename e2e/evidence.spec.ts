@@ -9,8 +9,9 @@ test('evidence (E2E 3): justification, link and PDF persist across reload; downl
 }) => {
 	await login(page);
 	await createDecision(page, 'Evidence test');
-	await addOption(page, 'A');
 	await addCriterion(page, 'Quality');
+	await openTab(page, 'Options');
+	await addOption(page, 'A');
 	await saved(page);
 
 	await openTab(page, 'Rate');

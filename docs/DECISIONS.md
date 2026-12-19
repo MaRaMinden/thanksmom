@@ -60,3 +60,4 @@ One line each: date, question, choice, reason.
 - 2026-12-19 · M9 template link label · `templates.use` became "Create decision from template {name}" so the accessible name contains the visible "Create decision".
 - 2026-12-19 · M9 empty states · all already existed from M5–M8 (no decisions, options, criteria, ratings, results, templates); not re-implemented.
 - 2026-12-19 · M9 README backup · documents a stopped-container copy of `DATA_DIR`; SQLite WAL consistency while running is not guaranteed by a plain copy.
+- 2026-12-19 · Owner change request: options move out of Setup into their own tab after Weights (order Setup → Weights → Options → Rate → Results → Decide, `?tab=options`), because criteria should be defined and weighted before options are known. Overrides SPEC §7 Setup (which listed options there). Behaviour, labels and test ids unchanged; e2e only changed navigation (buildF1/evidence add options on Options). Options and Rate got short empty-state hints.

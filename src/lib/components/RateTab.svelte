@@ -20,6 +20,7 @@
 
 {#if total === 0}
 	<p class="text-slate-700">{t('rate.empty')}</p>
+	<p class="mt-1 text-sm text-slate-700">{t('rate.empty.hint')}</p>
 {:else}
 	<div class="space-y-4">
 		<p class="font-medium" data-testid="rating-count">

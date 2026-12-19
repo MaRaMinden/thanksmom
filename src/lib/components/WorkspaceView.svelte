@@ -5,6 +5,7 @@
 	import { Workspace, type WorkspaceInit } from '$lib/client/workspace.svelte';
 	import SaveIndicator from '$lib/components/SaveIndicator.svelte';
 	import SetupTab from '$lib/components/SetupTab.svelte';
+	import OptionsTab from '$lib/components/OptionsTab.svelte';
 	import WeightsTab from '$lib/components/WeightsTab.svelte';
 	import RateTab from '$lib/components/RateTab.svelte';
 	import ResultsTab from '$lib/components/ResultsTab.svelte';
@@ -15,7 +16,7 @@
 	// svelte-ignore state_referenced_locally
 	const ws = new Workspace(data);
 
-	const TABS = ['setup', 'weights', 'rate', 'results', 'decide'] as const;
+	const TABS = ['setup', 'weights', 'options', 'rate', 'results', 'decide'] as const;
 	type Tab = (typeof TABS)[number];
 	const tab = $derived.by<Tab>(() => {
 		const q = page.url.searchParams.get('tab');
@@ -102,6 +103,8 @@
 					<SetupTab {ws} />
 				{:else if tab === 'weights'}
 					<WeightsTab {ws} />
+				{:else if tab === 'options'}
+					<OptionsTab {ws} />
 				{:else}
 					<RateTab {ws} />
 				{/if}

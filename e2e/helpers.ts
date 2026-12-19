@@ -19,7 +19,7 @@ export async function createDecision(page: Page, title: string) {
 
 export async function openTab(
 	page: Page,
-	name: 'Setup' | 'Weights' | 'Rate' | 'Results' | 'Decide'
+	name: 'Setup' | 'Weights' | 'Options' | 'Rate' | 'Results' | 'Decide'
 ) {
 	await page.getByRole('tab', { name }).click();
 	await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
@@ -40,7 +40,6 @@ export const saved = (page: Page) => expect(page.getByTestId('save-indicator')).
 /** SPEC fixture F1, entered through the UI: options A, B, C; criteria Price, Quality, Support. */
 export async function buildF1(page: Page) {
 	await openTab(page, 'Setup');
-	for (const o of ['A', 'B', 'C']) await addOption(page, o);
 	for (const c of ['Price', 'Quality', 'Support']) await addCriterion(page, c);
 
 	const items = page.getByTestId('criterion-item');
@@ -60,6 +59,10 @@ export async function buildF1(page: Page) {
 	await page.getByTestId('weight-input-0').fill('50');
 	await page.getByTestId('weight-input-1').fill('30');
 	await page.getByTestId('weight-input-2').fill('20');
+	await saved(page);
+
+	await openTab(page, 'Options');
+	for (const o of ['A', 'B', 'C']) await addOption(page, o);
 	await saved(page);
 
 	await openTab(page, 'Rate');

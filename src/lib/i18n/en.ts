@@ -9,8 +9,8 @@ export const en = {
 	'login.submit': 'Log in',
 	'login.wrong': 'Wrong password',
 	'login.tooMany': 'Too many failed attempts. Try again in a minute.',
-	'list.empty': 'No thanksmomns yet.',
-	'list.label': 'Thanksmomns'
+	'list.empty': 'No decisions yet.',
+	'list.label': 'Decisions'
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string };

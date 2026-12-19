@@ -21,7 +21,7 @@ const err = (fn: () => unknown) => {
 	throw new Error('expected RepoError');
 };
 
-/** Creates a thanksmomn holding the F1 doc; returns its id and current version. */
+/** Creates a decision holding the F1 doc; returns its id and current version. */
 function seed(doc = f1Doc()) {
 	const { id, version } = env.repo.create('owner', { title: 'x' });
 	const saved = env.repo.put(id, { version, doc });
@@ -128,7 +128,7 @@ describe('orphan cleanup and attachments', () => {
 		}
 	});
 
-	it('a RatingsDoc referring to another thanksmomn’s attachment is rejected with 400', () => {
+	it('a RatingsDoc referring to another decision’s attachment is rejected with 400', () => {
 		const one = seed();
 		const two = seed();
 		const foreign = upload(two.id);
@@ -173,7 +173,7 @@ describe('orphan cleanup and attachments', () => {
 		expect(err(() => env.repo.getAttachment(id, att.id)).status).toBe(404);
 	});
 
-	it('another thanksmomn cannot read an attachment through its own id', () => {
+	it('another decision cannot read an attachment through its own id', () => {
 		const one = seed();
 		const two = seed();
 		const att = upload(one.id);
@@ -203,7 +203,7 @@ describe('decided lock', () => {
 		const decided = f1Doc({
 			status: 'decided',
 			chosenOptionId: B.id,
-			thanksmomnNote: 'because',
+			decisionNote: 'because',
 			decidedAt: '2026-12-19T10:00:00.000Z'
 		});
 		const d = env.repo.put(id, { version, doc: decided });
@@ -229,12 +229,12 @@ describe('decided lock', () => {
 		// the note may be edited while decided
 		const noted = env.repo.put(id, {
 			version: d.version,
-			doc: { ...decided, thanksmomnNote: 'edited' }
+			doc: { ...decided, decisionNote: 'edited' }
 		});
 		// reopen works
 		const reopened = env.repo.put(id, {
 			version: noted.version,
-			doc: { ...decided, thanksmomnNote: 'edited', status: 'draft', decidedAt: null }
+			doc: { ...decided, decisionNote: 'edited', status: 'draft', decidedAt: null }
 		});
 		expect(env.repo.get(id).doc.status).toBe('draft');
 		env.repo.put(id, { version: reopened.version, doc: { ...f1Doc(), title: 'editable again' } });
@@ -276,7 +276,7 @@ describe('create / duplicate / delete', () => {
 		expect(existsSync(env.repo.getAttachment(copy.id, r.attachmentIds[0]).path)).toBe(true);
 	});
 
-	it('deleting a thanksmomn deletes its attachment files and rows', () => {
+	it('deleting a decision deletes its attachment files and rows', () => {
 		const { id } = seed();
 		const other = seed();
 		const a1 = upload(id, 'one');
@@ -286,15 +286,15 @@ describe('create / duplicate / delete', () => {
 		expect(paths.every(existsSync)).toBe(true);
 		env.repo.remove(id);
 		expect(paths.some(existsSync)).toBe(false);
-		expect(env.db.all('SELECT id FROM attachments WHERE thanksmomn_id = ?', id)).toHaveLength(0);
-		expect(env.db.all('SELECT 1 FROM ratings WHERE thanksmomn_id = ?', id)).toHaveLength(0);
+		expect(env.db.all('SELECT id FROM attachments WHERE decision_id = ?', id)).toHaveLength(0);
+		expect(env.db.all('SELECT 1 FROM ratings WHERE decision_id = ?', id)).toHaveLength(0);
 		expect(existsSync(join(env.filesDir, keep.id))).toBe(true);
 		expect(err(() => env.repo.get(id)).status).toBe(404);
 	});
 });
 
 describe('share tokens (repo level)', () => {
-	it('create → lookup works → revoke → 404-equivalent (null); other thanksmomn attachments are not served', () => {
+	it('create → lookup works → revoke → 404-equivalent (null); other decision attachments are not served', () => {
 		const one = seed();
 		const two = seed();
 		const att = upload(one.id);
@@ -329,7 +329,7 @@ describe('templates', () => {
 			})
 		);
 		expect(version).toBeGreaterThan(1);
-		const t = env.repo.createTemplateFromThanksmomn(id, 'Mine', 'desc');
+		const t = env.repo.createTemplateFromDecision(id, 'Mine', 'desc');
 		expect(t.payload.criteria.map((c) => c.name)).toEqual(['Price', 'Quality', 'Support']);
 		expect(t.payload.ahpJudgments).toEqual([{ aIndex: 0, bIndex: 1, value: 2 }]);
 		expect(env.repo.listTemplates()).toHaveLength(4);

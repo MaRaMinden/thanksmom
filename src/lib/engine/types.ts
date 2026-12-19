@@ -1,8 +1,8 @@
-import type { AhpJudgment, Criterion, Option, ThanksmomnDoc, RatingsDoc } from '../schema';
+import type { AhpJudgment, Criterion, Option, DecisionDoc, RatingsDoc } from '../schema';
 
 export type RatingInput = { value: number; min: number; max: number; raterId?: string };
 
-export type ThanksmomnModel = {
+export type DecisionModel = {
 	criteria: Criterion[];
 	options: Option[];
 	weightingMode: 'direct' | 'ahp';
@@ -85,4 +85,4 @@ export type Result = {
 	notices: Notice[];
 };
 
-export type { ThanksmomnDoc, RatingsDoc };
+export type { DecisionDoc, RatingsDoc };

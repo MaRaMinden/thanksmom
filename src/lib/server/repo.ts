@@ -6,11 +6,11 @@ import { z } from 'zod';
 import {
 	RatingsDocSchema,
 	TemplatePayloadSchema,
-	ThanksmomnDocSchema,
+	DecisionDocSchema,
 	checkRatingsAgainstDoc,
 	type RatingsDoc,
 	type TemplatePayload,
-	type ThanksmomnDoc
+	type DecisionDoc
 } from '../schema';
 import {
 	BUILTIN_TEMPLATES,
@@ -46,7 +46,7 @@ export interface RepoOptions {
 
 export interface AttachmentMeta {
 	id: string;
-	thanksmomnId: string;
+	decisionId: string;
 	filename: string;
 	mime: string;
 	sizeBytes: number;
@@ -61,7 +61,7 @@ export interface Loaded<D> {
 type DocRow = { version: number; doc: string; updated_at: string; share_token: string | null };
 type AttRow = {
 	id: string;
-	thanksmomn_id: string;
+	decision_id: string;
 	filename: string;
 	mime: string;
 	size_bytes: number;
@@ -102,17 +102,17 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 
 	const row = (id: string): DocRow => {
 		const r = db.get<DocRow>(
-			'SELECT version, doc, updated_at, share_token FROM thanksmomns WHERE id = ?',
+			'SELECT version, doc, updated_at, share_token FROM decisions WHERE id = ?',
 			id
 		);
 		if (!r) throw new RepoError(404, 'Not found');
 		return r;
 	};
-	const parseDoc = (r: DocRow): ThanksmomnDoc =>
-		ThanksmomnDocSchema.parse(migrateDoc(JSON.parse(r.doc)));
+	const parseDoc = (r: DocRow): DecisionDoc =>
+		DecisionDocSchema.parse(migrateDoc(JSON.parse(r.doc)));
 	const ratingsRow = (id: string) =>
 		db.get<{ version: number; doc: string }>(
-			'SELECT version, doc FROM ratings WHERE thanksmomn_id = ? AND rater_id = ?',
+			'SELECT version, doc FROM ratings WHERE decision_id = ? AND rater_id = ?',
 			id,
 			OWNER
 		);
@@ -124,11 +124,11 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 	const attachmentIdsOf = (ratings: RatingsDoc) =>
 		new Set(Object.values(ratings.ratings).flatMap((r) => r.attachmentIds));
 
-	function insertDecision(ownerId: string, doc: ThanksmomnDoc, ratings = emptyRatings()): string {
+	function insertDecision(ownerId: string, doc: DecisionDoc, ratings = emptyRatings()): string {
 		const id = crypto.randomUUID();
 		const ts = now();
 		db.run(
-			'INSERT INTO thanksmomns (id, owner_id, version, doc, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?)',
+			'INSERT INTO decisions (id, owner_id, version, doc, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?)',
 			id,
 			ownerId,
 			JSON.stringify(doc),
@@ -136,7 +136,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			ts
 		);
 		db.run(
-			'INSERT INTO ratings (thanksmomn_id, rater_id, version, doc, updated_at) VALUES (?, ?, 1, ?, ?)',
+			'INSERT INTO ratings (decision_id, rater_id, version, doc, updated_at) VALUES (?, ?, 1, ?, ?)',
 			id,
 			OWNER,
 			JSON.stringify(ratings),
@@ -146,14 +146,14 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 	}
 
 	const repo = {
-		// ---------- thanksmomns ----------
+		// ---------- decisions ----------
 		list() {
 			return db
 				.all<{ id: string; doc: string; updated_at: string }>(
-					'SELECT id, doc, updated_at FROM thanksmomns ORDER BY updated_at DESC, id'
+					'SELECT id, doc, updated_at FROM decisions ORDER BY updated_at DESC, id'
 				)
 				.map((r) => {
-					const d = JSON.parse(r.doc) as ThanksmomnDoc;
+					const d = JSON.parse(r.doc) as DecisionDoc;
 					return {
 						id: r.id,
 						title: d.title,
@@ -186,9 +186,9 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			};
 		},
 
-		/** Optimistic-concurrency save of the thanksmomn document (SPEC §3, §5.3). */
-		put(id: string, body: unknown): Loaded<ThanksmomnDoc> {
-			const { version, doc } = parseBody(body, ThanksmomnDocSchema);
+		/** Optimistic-concurrency save of the decision document (SPEC §3, §5.3). */
+		put(id: string, body: unknown): Loaded<DecisionDoc> {
+			const { version, doc } = parseBody(body, DecisionDocSchema);
 			const orphanedFiles: string[] = [];
 			const out = db.transaction(() => {
 				const stored = row(id);
@@ -196,18 +196,14 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 				if (stored.version !== version)
 					throw new RepoError(409, 'conflict', { version: stored.version, doc: current });
 				if (current.status === 'decided') {
-					const strip = ({
-						status: _s,
-						thanksmomnNote: _n,
-						decidedAt: _d,
-						...rest
-					}: ThanksmomnDoc) => rest;
+					const strip = ({ status: _s, decisionNote: _n, decidedAt: _d, ...rest }: DecisionDoc) =>
+						rest;
 					if (!isDeepStrictEqual(strip(current), strip(doc)))
 						throw new RepoError(409, 'decided_locked', { version: stored.version, doc: current });
 				}
 				const next = stored.version + 1;
 				db.run(
-					'UPDATE thanksmomns SET doc = ?, version = ?, updated_at = ? WHERE id = ?',
+					'UPDATE decisions SET doc = ?, version = ?, updated_at = ? WHERE id = ?',
 					JSON.stringify(doc),
 					next,
 					now(),
@@ -226,7 +222,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 				const src = repo.get(id);
 				const ratings = loadRatings(id).doc;
 				const idMap = new Map<string, string>();
-				for (const a of db.all<AttRow>('SELECT * FROM attachments WHERE thanksmomn_id = ?', id))
+				for (const a of db.all<AttRow>('SELECT * FROM attachments WHERE decision_id = ?', id))
 					idMap.set(a.id, crypto.randomUUID());
 				const remapped: RatingsDoc = {
 					...ratings,
@@ -240,17 +236,17 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 						])
 					)
 				};
-				const doc: ThanksmomnDoc = {
+				const doc: DecisionDoc = {
 					...src.doc,
 					title: `${src.doc.title} (copy)`.slice(0, 200),
 					status: 'draft',
 					decidedAt: null
 				};
 				const copyId = insertDecision(OWNER, doc, remapped);
-				for (const a of db.all<AttRow>('SELECT * FROM attachments WHERE thanksmomn_id = ?', id)) {
+				for (const a of db.all<AttRow>('SELECT * FROM attachments WHERE decision_id = ?', id)) {
 					const nid = idMap.get(a.id)!;
 					db.run(
-						'INSERT INTO attachments (id, thanksmomn_id, filename, mime, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+						'INSERT INTO attachments (id, decision_id, filename, mime, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)',
 						nid,
 						copyId,
 						a.filename,
@@ -271,9 +267,9 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			const ids = db.transaction(() => {
 				row(id);
 				const files = db
-					.all<{ id: string }>('SELECT id FROM attachments WHERE thanksmomn_id = ?', id)
+					.all<{ id: string }>('SELECT id FROM attachments WHERE decision_id = ?', id)
 					.map((a) => a.id);
-				db.run('DELETE FROM thanksmomns WHERE id = ?', id); // cascades to ratings + attachments
+				db.run('DELETE FROM decisions WHERE id = ?', id); // cascades to ratings + attachments
 				return files;
 			});
 			rmFiles(ids);
@@ -301,23 +297,23 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 				const errs = checkRatingsAgainstDoc(doc, decision);
 				const own = new Set(
 					db
-						.all<{ id: string }>('SELECT id FROM attachments WHERE thanksmomn_id = ?', id)
+						.all<{ id: string }>('SELECT id FROM attachments WHERE decision_id = ?', id)
 						.map((a) => a.id)
 				);
 				for (const a of attachmentIdsOf(doc))
-					if (!own.has(a)) errs.push(`attachment ${a} does not belong to this thanksmomn`);
+					if (!own.has(a)) errs.push(`attachment ${a} does not belong to this decision`);
 				if (errs.length) throw new RepoError(400, 'Invalid ratings', { issues: errs });
 				const next = cur.version + 1;
 				db.run(
-					`INSERT INTO ratings (thanksmomn_id, rater_id, version, doc, updated_at) VALUES (?, ?, ?, ?, ?)
-					 ON CONFLICT (thanksmomn_id, rater_id) DO UPDATE SET version = excluded.version, doc = excluded.doc, updated_at = excluded.updated_at`,
+					`INSERT INTO ratings (decision_id, rater_id, version, doc, updated_at) VALUES (?, ?, ?, ?, ?)
+					 ON CONFLICT (decision_id, rater_id) DO UPDATE SET version = excluded.version, doc = excluded.doc, updated_at = excluded.updated_at`,
 					id,
 					OWNER,
 					next,
 					JSON.stringify(doc),
 					now()
 				);
-				db.run('UPDATE thanksmomns SET updated_at = ? WHERE id = ?', now(), id);
+				db.run('UPDATE decisions SET updated_at = ? WHERE id = ?', now(), id);
 				return { doc, version: next };
 			});
 		},
@@ -333,7 +329,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			db.transaction(() => {
 				if (parseDoc(row(id)).status === 'decided') throw new RepoError(409, 'decided_locked');
 				db.run(
-					'INSERT INTO attachments (id, thanksmomn_id, filename, mime, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+					'INSERT INTO attachments (id, decision_id, filename, mime, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)',
 					attId,
 					id,
 					file.filename.slice(0, 255) || 'file',
@@ -348,14 +344,14 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 
 		attachmentMeta(id: string, attId: string): AttachmentMeta {
 			const a = db.get<AttRow>(
-				'SELECT * FROM attachments WHERE id = ? AND thanksmomn_id = ?',
+				'SELECT * FROM attachments WHERE id = ? AND decision_id = ?',
 				attId,
 				id
 			);
 			if (!a) throw new RepoError(404, 'Not found');
 			return {
 				id: a.id,
-				thanksmomnId: a.thanksmomn_id,
+				decisionId: a.decision_id,
 				filename: a.filename,
 				mime: a.mime,
 				sizeBytes: a.size_bytes,
@@ -363,7 +359,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			};
 		},
 
-		/** Meta + on-disk path of an attachment of that thanksmomn (404 otherwise). */
+		/** Meta + on-disk path of an attachment of that decision (404 otherwise). */
 		getAttachment(id: string, attId: string) {
 			return { meta: repo.attachmentMeta(id, attId), path: filePath(attId) };
 		},
@@ -382,17 +378,17 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 		/** Startup sweep: attachments unreferenced by any rating for 24 h are deleted (row + file). */
 		sweepAttachments(at: Date = new Date()): number {
 			const cutoff = new Date(at.getTime() - SWEEP_AGE_MS).toISOString();
-			const old = db.all<{ id: string; thanksmomn_id: string }>(
-				'SELECT id, thanksmomn_id FROM attachments WHERE created_at < ?',
+			const old = db.all<{ id: string; decision_id: string }>(
+				'SELECT id, decision_id FROM attachments WHERE created_at < ?',
 				cutoff
 			);
 			const refs = new Map<string, Set<string>>();
 			const gone: string[] = [];
 			db.transaction(() => {
 				for (const a of old) {
-					if (!refs.has(a.thanksmomn_id))
-						refs.set(a.thanksmomn_id, attachmentIdsOf(loadRatings(a.thanksmomn_id).doc));
-					if (!refs.get(a.thanksmomn_id)!.has(a.id)) {
+					if (!refs.has(a.decision_id))
+						refs.set(a.decision_id, attachmentIdsOf(loadRatings(a.decision_id).doc));
+					if (!refs.get(a.decision_id)!.has(a.id)) {
 						db.run('DELETE FROM attachments WHERE id = ?', a.id);
 						gone.push(a.id);
 					}
@@ -416,27 +412,27 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 		createShare(id: string): string {
 			row(id);
 			const token = randomBytes(32).toString('base64url');
-			db.run('UPDATE thanksmomns SET share_token = ? WHERE id = ?', token, id);
+			db.run('UPDATE decisions SET share_token = ? WHERE id = ?', token, id);
 			return token;
 		},
 
 		revokeShare(id: string) {
 			row(id);
-			db.run('UPDATE thanksmomns SET share_token = NULL WHERE id = ?', id);
+			db.run('UPDATE decisions SET share_token = NULL WHERE id = ?', id);
 		},
 
 		/** DB lookup by share token; null if unknown or revoked. Used by the /s routes. */
 		findByShareToken(token: string) {
 			if (!token) return null;
-			const r = db.get<{ id: string }>('SELECT id FROM thanksmomns WHERE share_token = ?', token);
+			const r = db.get<{ id: string }>('SELECT id FROM decisions WHERE share_token = ?', token);
 			if (!r) return null;
 			return { id: r.id, ...repo.get(r.id), ratings: loadRatings(r.id).doc };
 		},
 
-		/** Attachment of the thanksmomn the token belongs to; null otherwise. */
+		/** Attachment of the decision the token belongs to; null otherwise. */
 		findSharedAttachment(token: string, attId: string) {
 			const r = token
-				? db.get<{ id: string }>('SELECT id FROM thanksmomns WHERE share_token = ?', token)
+				? db.get<{ id: string }>('SELECT id FROM decisions WHERE share_token = ?', token)
 				: undefined;
 			if (!r) return null;
 			try {
@@ -487,8 +483,8 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 			return { id, name, description, payload: p.data, builtin: false };
 		},
 
-		/** "Save as template": criteria + weights + AHP judgments of a thanksmomn. */
-		createTemplateFromThanksmomn(id: string, name: string, description = ''): Template {
+		/** "Save as template": criteria + weights + AHP judgments of a decision. */
+		createTemplateFromDecision(id: string, name: string, description = ''): Template {
 			return repo.createTemplate({ name, description, payload: templateFromDoc(repo.get(id).doc) });
 		},
 
@@ -501,11 +497,11 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 	};
 
 	/**
-	 * After a thanksmomn doc save: drop rating keys whose option/criterion is gone, and delete
+	 * After a decision doc save: drop rating keys whose option/criterion is gone, and delete
 	 * attachments that were referenced before and no longer are. Returns file ids to remove.
 	 * Runs inside the caller's transaction.
 	 */
-	function cleanOrphans(id: string, doc: ThanksmomnDoc): string[] {
+	function cleanOrphans(id: string, doc: DecisionDoc): string[] {
 		const r = ratingsRow(id);
 		if (!r) return [];
 		const before = RatingsDocSchema.parse(JSON.parse(r.doc));
@@ -519,7 +515,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 		const after: RatingsDoc = { ...before, ratings: Object.fromEntries(kept) };
 		// Version is deliberately not bumped: the client drops the same keys locally.
 		db.run(
-			'UPDATE ratings SET doc = ?, updated_at = ? WHERE thanksmomn_id = ? AND rater_id = ?',
+			'UPDATE ratings SET doc = ?, updated_at = ? WHERE decision_id = ? AND rater_id = ?',
 			JSON.stringify(after),
 			now(),
 			id,

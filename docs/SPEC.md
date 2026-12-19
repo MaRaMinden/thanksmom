@@ -1,4 +1,4 @@
-# SPEC — "Thanksmom" (working title): Structured, evidence-based thanksmomn app
+# SPEC — "Thanksmom" (working title): Structured, evidence-based decision app
 
 Version 1.2 · 2026-12-19 (simplified stack: document storage, no ORM, Node 26 + node:sqlite) · Owner: Matteo
 Audience: Claude Code, implementing **autonomously**. Read this whole file before writing code.
@@ -18,7 +18,7 @@ Audience: Claude Code, implementing **autonomously**. Read this whole file befor
 
 ## 1. Purpose
 
-A web app where one person makes a **structured, evidenced thanksmomn**:
+A web app where one person makes a **structured, evidenced decision**:
 
 - define **options** (alternatives) and **criteria**,
 - **weight** the criteria, either by direct weights or by pairwise comparison (AHP),
@@ -32,15 +32,15 @@ v1 has a single user. The data model and code structure must make **multi-rater 
 
 ### In scope (v1)
 
-- Thanksmomns: create, list, rename, duplicate, delete, set status (draft or decided).
+- Decisions: create, list, rename, duplicate, delete, set status (draft or decided).
 - Criteria: CRUD, reorder, type (scale or raw value), reference range, must-have threshold.
-- Weighting modes per thanksmomn: `direct` and `ahp`. Both weight sets are stored, and one is active.
+- Weighting modes per decision: `direct` and `ahp`. Both weight sets are stored, and one is active.
 - Options: CRUD, reorder, description, links.
 - Ratings: value, min, max, confidence label, justification (Markdown), links, file attachments.
 - Results: weighted score, must-have exclusion, score ranges, Monte Carlo win probability, completeness.
 - Sensitivity: non-persistent what-if weight sliders, plus a stability interval per criterion.
-- Templates: built-in ones, "save as template" and "new thanksmomn from template".
-- Recording a thanksmomn: chosen option, thanksmomn note, lock or reopen.
+- Templates: built-in ones, "save as template" and "new decision from template".
+- Recording a decision: chosen option, decision note, lock or reopen.
 - Export: Markdown report download. A read-only share link renders the same report.
 - Protection: one admin password, set by environment variable.
 - UI in English, fully i18n-ready.
@@ -57,7 +57,7 @@ User accounts, multiple raters, invitations, comments, real-time collaboration, 
 | Language       | TypeScript, `strict: true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Framework      | SvelteKit (latest stable, Svelte 5 runes), `@sveltejs/adapter-node`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | DB             | SQLite via Node's built-in **`node:sqlite`** (`DatabaseSync`), **plain SQL, no ORM**. Only `src/lib/server/db.ts` may import `node:sqlite`. It exposes a minimal interface (`exec`, `get`, `all`, `run`, `transaction(fn)`), so swapping in `better-sqlite3` later means changing that one file. `node:sqlite` is "release candidate" in Node 26: if any API needed here is missing or broken, switch db.ts to `better-sqlite3` and log the switch in `docs/DECISIONS.md`. Migrations are numbered `.sql` files in `src/lib/server/migrations/`, applied by a ~30-line runner that tracks `PRAGMA user_version` |
-| Schema / types | `zod`: **one** schema module (`src/lib/schema.ts`) defines the thanksmomn document, the ratings document and template payloads. TS types are derived with `z.infer`. Every write is validated with it, both server- and client-side                                                                                                                                                                                                                                                                                                                                                                             |
+| Schema / types | `zod`: **one** schema module (`src/lib/schema.ts`) defines the decision document, the ratings document and template payloads. TS types are derived with `z.infer`. Every write is validated with it, both server- and client-side                                                                                                                                                                                                                                                                                                                                                                             |
 | Styling        | Tailwind CSS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Charts         | Hand-written SVG Svelte components (no chart library)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Markdown       | `marked` only. A custom renderer escapes **all** raw HTML (block and inline) and renders links only for `http:`/`https:` URLs (anything else is plain text). No HTML sanitiser dependency                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -70,10 +70,10 @@ Runtime dependencies are exactly: `@sveltejs/kit` (+ adapter-node), `svelte`, `z
 
 ### Data flow (client-held documents)
 
-- A workspace page loads the thanksmomn document, the ratings document and their versions in one `load`.
+- A workspace page loads the decision document, the ratings document and their versions in one `load`.
 - The client keeps both documents in Svelte `$state`. **All results (§6) are computed in the browser** with the engine. The server runs the engine only to render the share page and the Markdown report.
-- Edits update local state immediately. A debounced save (500 ms after the last change, and on `visibilitychange`/`pagehide`) sends the whole changed document to `PUT /api/thanksmomns/[id]` or `PUT /api/thanksmomns/[id]/ratings`, with `{ version, doc }`.
-- The server validates with zod, checks business rules (§5 rules), and writes only if the stored `version` matches, then increments it. On a mismatch it returns **409 with the current document**; the client shows "This thanksmomn was changed elsewhere — reload" and reloads.
+- Edits update local state immediately. A debounced save (500 ms after the last change, and on `visibilitychange`/`pagehide`) sends the whole changed document to `PUT /api/decisions/[id]` or `PUT /api/decisions/[id]/ratings`, with `{ version, doc }`.
+- The server validates with zod, checks business rules (§5 rules), and writes only if the stored `version` matches, then increments it. On a mismatch it returns **409 with the current document**; the client shows "This decision was changed elsewhere — reload" and reloads.
 - File uploads are separate multipart endpoints (§5).
 - A save indicator shows: "Saving…", "Saved", or "Not saved — retrying" (retry with backoff 1 s, 2 s, 5 s, then stay red with a "Retry" button).
 - Progressive enhancement (working without JavaScript) is **not** required.
@@ -94,20 +94,20 @@ Migrations run automatically on startup.
 ### 5.1 SQLite tables (the only tables)
 
 ```sql
-thanksmomns  (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL DEFAULT 'owner',
+decisions  (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL DEFAULT 'owner',
             share_token TEXT UNIQUE NULL, version INTEGER NOT NULL DEFAULT 1,
-            doc TEXT NOT NULL,                -- JSON, ThanksmomnDoc
+            doc TEXT NOT NULL,                -- JSON, DecisionDoc
             created_at TEXT, updated_at TEXT)
-ratings    (thanksmomn_id TEXT REFERENCES thanksmomns(id) ON DELETE CASCADE,
+ratings    (decision_id TEXT REFERENCES decisions(id) ON DELETE CASCADE,
             rater_id TEXT NOT NULL,           -- v1 always 'owner'
             version INTEGER NOT NULL DEFAULT 1,
             doc TEXT NOT NULL,                -- JSON, RatingsDoc
             updated_at TEXT,
-            PRIMARY KEY (thanksmomn_id, rater_id))
+            PRIMARY KEY (decision_id, rater_id))
 templates  (id TEXT PRIMARY KEY, name TEXT, description TEXT,
             payload TEXT NOT NULL,            -- JSON, TemplatePayload
             created_at TEXT)                  -- user-saved templates only
-attachments(id TEXT PRIMARY KEY, thanksmomn_id TEXT REFERENCES thanksmomns(id) ON DELETE CASCADE,
+attachments(id TEXT PRIMARY KEY, decision_id TEXT REFERENCES decisions(id) ON DELETE CASCADE,
             filename TEXT, mime TEXT, size_bytes INTEGER, created_at TEXT)
 ```
 
@@ -119,13 +119,13 @@ Attachment metadata lives in its own table, not in the JSON, so the bytes on dis
 Arrays are ordered, and their order is the display order (there are no `position` fields). All ids are UUIDs.
 
 ```ts
-ThanksmomnDoc = {
+DecisionDoc = {
   schemaVersion: 1,
   title: string (1..200), description: string (md, ≤20k),
   status: 'draft' | 'decided',
   weightingMode: 'direct' | 'ahp',
   mcSeed: int (≥0, <2^32), default 42,
-  chosenOptionId: uuid | null, thanksmomnNote: string (md) , decidedAt: ISO string | null,
+  chosenOptionId: uuid | null, decisionNote: string (md) , decidedAt: ISO string | null,
   criteria: Criterion[] (≤30),
   options:  Option[]    (≤50),
   ahpJudgments: { a: uuid, b: uuid, value: number }[]
@@ -158,16 +158,16 @@ Built-in templates are a TypeScript constant (`src/lib/templates.ts`, §7), not 
 
 - Rating: `min ≤ value ≤ max`. For `kind='scale'`, all three lie within `[min(worst,best), max(worst,best)]`. For `kind='raw'`, values may lie outside the reference range (clamped in §6.1).
 - A new rating starts with `min = max = value`. The user edits min and max explicitly.
-- Referential integrity inside documents: `chosenOptionId` and AHP ids must exist in the doc. On save of a ThanksmomnDoc, the server **drops orphaned ratings** (keys whose option or criterion no longer exists) from every RatingsDoc of that thanksmomn in the same transaction, and deletes attachments no longer referenced by any rating (DB row and file).
-- A RatingsDoc whose key refers to an unknown option or criterion, or whose `attachmentIds` refer to another thanksmomn's attachments, is rejected with 400.
-- Files: `POST /api/thanksmomns/[id]/attachments` (multipart, enforces `MAX_UPLOAD_MB`) stores the bytes at `DATA_DIR/files/<attachment id>`, never under the user's filename, and returns the id. The client then adds the id to the rating. Attachments not referenced by any rating 24 h after upload are deleted on startup (sweep).
-- Deleting a thanksmomn deletes its attachment files on disk.
-- `status='decided'` ⇒ the server rejects (409) any ThanksmomnDoc or RatingsDoc save that changes anything other than `status` (reopening) and `thanksmomnNote`. The UI is read-only.
+- Referential integrity inside documents: `chosenOptionId` and AHP ids must exist in the doc. On save of a DecisionDoc, the server **drops orphaned ratings** (keys whose option or criterion no longer exists) from every RatingsDoc of that decision in the same transaction, and deletes attachments no longer referenced by any rating (DB row and file).
+- A RatingsDoc whose key refers to an unknown option or criterion, or whose `attachmentIds` refer to another decision's attachments, is rejected with 400.
+- Files: `POST /api/decisions/[id]/attachments` (multipart, enforces `MAX_UPLOAD_MB`) stores the bytes at `DATA_DIR/files/<attachment id>`, never under the user's filename, and returns the id. The client then adds the id to the rating. Attachments not referenced by any rating 24 h after upload are deleted on startup (sweep).
+- Deleting a decision deletes its attachment files on disk.
+- `status='decided'` ⇒ the server rejects (409) any DecisionDoc or RatingsDoc save that changes anything other than `status` (reopening) and `decisionNote`. The UI is read-only.
 - Unknown `schemaVersion` ⇒ 400. Future document migrations are pure functions `migrateDoc(vN) → vN+1`, applied on load.
 
 ## 6. Calculation engine (`src/lib/engine/`, pure TS)
 
-Input: a plain `ThanksmomnModel` object (criteria, options, weights, ratings, seed). Output: a `Result` object. All results are rounded only at display time.
+Input: a plain `DecisionModel` object (criteria, options, weights, ratings, seed). Output: a `Result` object. All results are rounded only at display time.
 
 ### 6.1 Normalisation
 
@@ -204,7 +204,7 @@ For each eligible option (complete and not excluded):
 
 ### 6.6 Win probability (Monte Carlo)
 
-- PRNG: **mulberry32** seeded with `ThanksmomnDoc.mcSeed`. Implement it in the engine, no dependency.
+- PRNG: **mulberry32** seeded with `DecisionDoc.mcSeed`. Implement it in the engine, no dependency.
 - N = 10 000 iterations. In each, for every rating, draw from a triangular distribution (a=min, c=value, b=max) using inverse CDF with one uniform draw. If min = max, use the value and **consume no draw**. The draw order is fixed: options in array order, then criteria in array order.
 - Compute every eligible option's score. The highest wins. Ties split 1/k.
 - `winProbability[option] = wins / N`. Identical input and seed ⇒ identical output (tested).
@@ -212,8 +212,8 @@ For each eligible option (complete and not excluded):
 
 ### 6.7 Sensitivity
 
-- **What-if mode:** sliders for each criterion weight (in direct mode the raw weight; in AHP mode it overrides the derived normalised weight). Results recompute live **client-side** using the same engine. "Reset" restores the stored weights, and nothing persists unless the user clicks "Apply as direct weights". That switches the thanksmomn to direct mode, writes the values and asks for confirmation first.
-- **Stability interval per criterion i:** vary `w_i = t ∈ [0,1]`, and scale all other weights proportionally: `w_j' = w_j · (1−t)/(1−w_i)`. If `w_i = 1`, the others share `1−t` equally. Every option's score is linear in t. Compute exactly, by line intersections, the maximal interval `[t_lo, t_hi]` containing the current `w_i` in which the **current top option** remains (possibly tied) top among eligible options. Display: "Winner stays the same while <criterion> weight is between 13.0 % and 100 %". Criteria whose interval is narrower than ±5 percentage points around the current weight are flagged "thanksmomn is sensitive to this weight".
+- **What-if mode:** sliders for each criterion weight (in direct mode the raw weight; in AHP mode it overrides the derived normalised weight). Results recompute live **client-side** using the same engine. "Reset" restores the stored weights, and nothing persists unless the user clicks "Apply as direct weights". That switches the decision to direct mode, writes the values and asks for confirmation first.
+- **Stability interval per criterion i:** vary `w_i = t ∈ [0,1]`, and scale all other weights proportionally: `w_j' = w_j · (1−t)/(1−w_i)`. If `w_i = 1`, the others share `1−t` equally. Every option's score is linear in t. Compute exactly, by line intersections, the maximal interval `[t_lo, t_hi]` containing the current `w_i` in which the **current top option** remains (possibly tied) top among eligible options. Display: "Winner stays the same while <criterion> weight is between 13.0 % and 100 %". Criteria whose interval is narrower than ±5 percentage points around the current weight are flagged "decision is sensitive to this weight".
 - Excluded and incomplete options are not part of sensitivity.
 
 ### 6.8 Future-proof aggregation hook
@@ -222,10 +222,10 @@ The engine receives ratings as `RatingInput[]` that may contain several raters p
 
 ## 7. UI / screens
 
-Layout: a left sidebar lists thanksmomns (title, status badge). Main area is the selected thanksmomn. Must work at viewport widths ≥ 375 px (mobile is usable, not optimised). Everything is keyboard-accessible, and form fields have labels.
+Layout: a left sidebar lists decisions (title, status badge). Main area is the selected decision. Must work at viewport widths ≥ 375 px (mobile is usable, not optimised). Everything is keyboard-accessible, and form fields have labels.
 
-1. **Home / thanksmomn list** (`/`): list with title, status, updated date, option and criteria counts. Buttons: "New thanksmomn" (blank or from template), duplicate, delete (with a confirm dialog).
-2. **Thanksmomn workspace** (`/d/[id]`) with tabs. The active tab is kept in the URL (`?tab=`). All tabs work on the client-held documents (§3 Data flow):
+1. **Home / decision list** (`/`): list with title, status, updated date, option and criteria counts. Buttons: "New decision" (blank or from template), duplicate, delete (with a confirm dialog).
+2. **Decision workspace** (`/d/[id]`) with tabs. The active tab is kept in the URL (`?tab=`). All tabs work on the client-held documents (§3 Data flow):
    - **Setup:** title, description, options list (add, edit, reorder, delete, links), criteria list (add, edit, reorder, delete). The criterion editor has fields for kind, unit, worst, best (with a direction hint, "lower is better" or "higher is better"), step, and a must-have toggle with threshold.
    - **Weights:** a mode toggle (Direct / Pairwise). Direct mode shows sliders 0–100 plus numeric inputs, the resulting normalised % per criterion and a bar chart. Pairwise mode shows a list of all pairs, each with a 17-step slider (A 9× … equal … B 9×) labelled in words ("A is moderately more important"). Below it: the resulting weights, CR, an inconsistency warning, and the most inconsistent pair.
    - **Rate:** a matrix grid with options as rows and criteria as columns. Each cell shows the value (with min–max in small text), a confidence dot, and paperclip or link icons. Clicking a cell opens a side panel with value, min and max (validated live), confidence, justification (Markdown editor with preview), links (add/remove) and file attachments (upload, download, delete). Missing cells are visibly empty and are counted in a header ("7 of 9 ratings").
@@ -236,9 +236,9 @@ Layout: a left sidebar lists thanksmomns (title, status badge). Main area is the
      (d) Excluded options with reasons, at-risk flags and incomplete options with what's missing.
      (e) Sensitivity: the stability intervals table with sensitive criteria flagged, and a "What-if" panel (§6.7).
      (f) Notices, e.g. winner not unique, CR > 0.10, win probability of the top option < 60 % ("ranking is uncertain").
-   - **Decide:** select the chosen option (default: the top-ranked one). If a non-top option is chosen, show a note "differs from top-ranked option" (allowed). Thanksmomn note in Markdown. Button "Mark as decided" (locks), or "Reopen" when decided. Share section: "Create share link" / "Revoke link" (`POST` / `DELETE /api/thanksmomns/[id]/share`; revoking sets the token to null, creating generates a new one), plus copy-to-clipboard.
-3. **Templates** (`/templates`): list built-in and own templates; delete own ones. In a thanksmomn: "Save as template" (criteria + weights + AHP judgments, no options or ratings).
-4. **Shared report** (`/s/[token]`): public, read-only, no sidebar. Renders the report (§8) as HTML with the results chart. Attachments are downloadable via `/s/[token]/files/[attachmentId]`, and only attachments of that thanksmomn. An unknown or revoked token returns 404.
+   - **Decide:** select the chosen option (default: the top-ranked one). If a non-top option is chosen, show a note "differs from top-ranked option" (allowed). Decision note in Markdown. Button "Mark as decided" (locks), or "Reopen" when decided. Share section: "Create share link" / "Revoke link" (`POST` / `DELETE /api/decisions/[id]/share`; revoking sets the token to null, creating generates a new one), plus copy-to-clipboard.
+3. **Templates** (`/templates`): list built-in and own templates; delete own ones. In a decision: "Save as template" (criteria + weights + AHP judgments, no options or ratings).
+4. **Shared report** (`/s/[token]`): public, read-only, no sidebar. Renders the report (§8) as HTML with the results chart. Attachments are downloadable via `/s/[token]/files/[attachmentId]`, and only attachments of that decision. An unknown or revoked token returns 404.
 5. **Login** (`/login`): one password field. A successful login sets an httpOnly, SameSite=Lax, Secure (in production) cookie valid for 30 days. The cookie value is `<expiry>.<HMAC-SHA256(key, expiry)>`, where `key = SHA-256("thanksmom-session:" + ADMIN_PASSWORD)`. No session table and no extra secret are needed, and changing the password invalidates all sessions. Logout button in the sidebar.
 
 Autosave: as described in §3 Data flow. There is no global save button. Text inputs update state on input, and the debounce covers typing.
@@ -254,9 +254,9 @@ Autosave: as described in §3 Data flow. There is no global save button. Text in
 The report is generated by a pure function `renderReport(model, result, {baseUrl, includeFiles}) → string`. The same string drives the download (`/d/[id]/report.md`, filename `<slugified-title>-<YYYY-MM-DD>.md`) and the share page (converted with `marked`). Structure:
 
 ```
-# <Thanksmomn title>
+# <Decision title>
 <status line: "Decided on 2026-12-19: **<chosen option>**" | "Draft — not yet decided">
-## Thanksmomn note            (if any)
+## Decision note            (if any)
 ## Description              (if any)
 ## Result
 | Rank | Option | Score | Range | Win chance |
@@ -280,13 +280,13 @@ Generated by Thanksmom on <ISO date>
 - Password comparison uses `crypto.timingSafeEqual` on SHA-256 hashes. Failed logins are limited to 5 per minute per IP (in-memory).
 - All Markdown goes through the single `renderMarkdown()` function (§3: raw HTML escaped, only http(s) links). Links get `rel="noopener noreferrer nofollow"` and `target="_blank"`. Only `http(s)` URLs are accepted for links.
 - Uploads: enforce `MAX_UPLOAD_MB`. Serve with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
-- The share page shows only that thanksmomn. It never exposes internal IDs of other thanksmomns and never links to `/d/...`.
+- The share page shows only that decision. It never exposes internal IDs of other decisions and never links to `/d/...`.
 - CSRF: rely on SvelteKit's built-in origin check, and keep it enabled.
 
 ## 10. Built for collaboration later (constraints, not features)
 
-- Ratings are stored **one document per rater** (`ratings` table, key `(thanksmomn_id, rater_id)`). v1 always uses `'owner'`. Adding raters means adding rows, so concurrent raters never overwrite each other. Every thanksmomn carries `owner_id`.
-- The thanksmomn document (criteria, options, weights) and the ratings documents are saved independently, each with its own optimistic `version`.
+- Ratings are stored **one document per rater** (`ratings` table, key `(decision_id, rater_id)`). v1 always uses `'owner'`. Adding raters means adding rows, so concurrent raters never overwrite each other. Every decision carries `owner_id`.
+- The decision document (criteria, options, weights) and the ratings documents are saved independently, each with its own optimistic `version`.
 - All server code obtains the acting user via one function `getActor(event): Actor` (`{ id: 'owner', role: 'admin' }` in v1). No other code reads the session directly.
 - Aggregation is isolated in `aggregateCell` (§6.8).
 - UI components for a rating cell take a `ratings[]` prop, even if it has length 1.
@@ -339,25 +339,25 @@ Also write property-based tests (plain loops with random seeds, no extra depende
 - `db.transaction(fn)` rolls back completely when `fn` throws (tested against a real file DB, not only `:memory:`).
 - No file outside `src/lib/server/db.ts` imports `node:sqlite` (a test that greps `src/`).
 - Saving a document with a stale `version` returns 409 with the current document; with the right version it saves and increments the version.
-- Deleting a criterion from the ThanksmomnDoc removes the orphaned ratings and the attachments only they referenced (DB row and file).
-- A RatingsDoc referring to an attachment of another thanksmomn is rejected with 400.
+- Deleting a criterion from the DecisionDoc removes the orphaned ratings and the attachments only they referenced (DB row and file).
+- A RatingsDoc referring to an attachment of another decision is rejected with 400.
 - Markdown XSS: `renderMarkdown` on `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`, `[x](javascript:alert(1))` and `[x](data:text/html,…)` produces no executable HTML (no `<script`, no `on…=` attribute, no `javascript:`/`data:` href). Normal Markdown (headings, lists, emphasis, http links) renders correctly.
 - Rating validation (zod schema) rejects `min > value`, and rejects a scale value outside the range.
-- A decided thanksmomn rejects mutations with 409, and reopen works.
-- Deleting a thanksmomn deletes its attachment files from disk.
+- A decided decision rejects mutations with 409, and reopen works.
+- Deleting a decision deletes its attachment files from disk.
 - `renderReport(F1)` matches a committed snapshot file `__snapshots__/report-f1.md`. Review the snapshot by eye once against §8 before committing.
-- Share token: create, fetch `/s/token` gives 200, revoke, then the old token gives 404. Attachment of a different thanksmomn via the share route gives 404.
+- Share token: create, fetch `/s/token` gives 200, revoke, then the old token gives 404. Attachment of a different decision via the share route gives 404.
 
 ### 11.3 E2E (Playwright, against `npm run build && node build`, with `ADMIN_PASSWORD=test`, fresh `DATA_DIR`)
 
-1. **Auth:** visiting `/` redirects to `/login`. A wrong password shows an error. The right password shows the thanksmomn list.
-2. **Full flow:** create a thanksmomn → add F1's criteria, options and ratings through the UI → the Results tab shows B first with "61.0", C under Excluded with reason "Price", A's range "45.0–60.0".
+1. **Auth:** visiting `/` redirects to `/login`. A wrong password shows an error. The right password shows the decision list.
+2. **Full flow:** create a decision → add F1's criteria, options and ratings through the UI → the Results tab shows B first with "61.0", C under Excluded with reason "Price", A's range "45.0–60.0".
 3. **Evidence:** on rating A × Quality, add a justification, a link and upload a small PDF fixture. Wait for "Saved", reload, and all three persist. Download returns the same bytes.
-   3b. **Conflict:** open the same thanksmomn in two tabs, edit the title in tab 1 and wait for "Saved", then edit in tab 2. Tab 2 shows the "changed elsewhere" notice, and after reload shows tab 1's title.
+   3b. **Conflict:** open the same decision in two tabs, edit the title in tab 1 and wait for "Saved", then edit in tab 2. Tab 2 shows the "changed elsewhere" notice, and after reload shows tab 1's title.
 4. **AHP:** switch to Pairwise, set F3's judgments, see the CR warning. Switch back to Direct, and the direct weights are unchanged.
 5. **What-if:** set the Quality raw weight slider to 90 (normalised 56.25 %), and the ranking shows A first (A ≈ 60.9, B ≈ 56.9). Click Reset, and B is first. Reload, and the stored weights are unchanged.
 6. **Decide and share:** choose B, write a note, mark decided. Editing controls are disabled. Create a share link, then open it in a new **unauthenticated** browser context: the report shows the title, "Decided", B and the note. Revoke, and the link gives 404.
-7. **Templates:** create a thanksmomn from "Choose an apartment" and it has 5 criteria with Rent as must-have. Save a thanksmomn as a template, and it appears in `/templates`.
+7. **Templates:** create a decision from "Choose an apartment" and it has 5 criteria with Rent as must-have. Save a decision as a template, and it appears in `/templates`.
 8. **Markdown download:** the file name pattern matches, and the content contains `| 1 | B |`.
 9. **Accessibility smoke:** `@axe-core/playwright` (dev dependency allowed) on the list, workspace Results tab and share page shows no `serious` or `critical` violations.
 

@@ -3,7 +3,7 @@ import {
 	type AhpJudgment,
 	type Criterion,
 	type TemplatePayload,
-	type ThanksmomnDoc
+	type DecisionDoc
 } from './schema';
 
 export interface Template {
@@ -85,7 +85,7 @@ export const BUILTIN_TEMPLATES: readonly Template[] = [
 const snapValue = (v: number) => AHP_VALUES.find((x) => Math.abs(x - v) < 1e-9) ?? v;
 
 /** Builds a fresh draft document (new ids) from a template payload. */
-export function instantiateTemplate(payload: TemplatePayload, title: string): ThanksmomnDoc {
+export function instantiateTemplate(payload: TemplatePayload, title: string): DecisionDoc {
 	const criteria: Criterion[] = payload.criteria.map((c) => ({ ...c, id: crypto.randomUUID() }));
 	const ahpJudgments: AhpJudgment[] = [];
 	for (const j of payload.ahpJudgments) {
@@ -104,7 +104,7 @@ export function instantiateTemplate(payload: TemplatePayload, title: string): Th
 		weightingMode: payload.weightingMode,
 		mcSeed: 42,
 		chosenOptionId: null,
-		thanksmomnNote: '',
+		decisionNote: '',
 		decidedAt: null,
 		criteria,
 		options: [],
@@ -113,7 +113,7 @@ export function instantiateTemplate(payload: TemplatePayload, title: string): Th
 }
 
 /** "Save as template": criteria + weights + AHP judgments, no options or ratings. */
-export function templateFromDoc(doc: ThanksmomnDoc): TemplatePayload {
+export function templateFromDoc(doc: DecisionDoc): TemplatePayload {
 	const index = new Map(doc.criteria.map((c, i) => [c.id, i]));
 	return {
 		weightingMode: doc.weightingMode,

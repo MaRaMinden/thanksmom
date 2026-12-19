@@ -69,7 +69,7 @@ export const AhpJudgmentSchema = z.object({
 	value: z.number().refine(isAhpValue, 'Must be one of 1/9 … 1 … 9')
 });
 
-export const ThanksmomnDocSchema = z
+export const DecisionDocSchema = z
 	.object({
 		schemaVersion: z.literal(1),
 		title: z.string().min(1).max(200),
@@ -78,7 +78,7 @@ export const ThanksmomnDocSchema = z
 		weightingMode: z.enum(['direct', 'ahp']),
 		mcSeed: z.number().int().min(0).max(0xffffffff).default(42),
 		chosenOptionId: z.uuid().nullable(),
-		thanksmomnNote: md(),
+		decisionNote: md(),
 		decidedAt: z.iso.datetime().nullable(),
 		criteria: z.array(CriterionSchema).max(30),
 		options: z.array(OptionSchema).max(50),
@@ -158,7 +158,7 @@ export type Link = z.infer<typeof LinkSchema>;
 export type Criterion = z.infer<typeof CriterionSchema>;
 export type Option = z.infer<typeof OptionSchema>;
 export type AhpJudgment = z.infer<typeof AhpJudgmentSchema>;
-export type ThanksmomnDoc = z.infer<typeof ThanksmomnDocSchema>;
+export type DecisionDoc = z.infer<typeof DecisionDocSchema>;
 export type Rating = z.infer<typeof RatingSchema>;
 export type RatingsDoc = z.infer<typeof RatingsDocSchema>;
 export type TemplatePayload = z.infer<typeof TemplatePayloadSchema>;
@@ -177,7 +177,7 @@ export function checkRatingAgainstCriterion(r: Rating, c: Criterion): string[] {
 }
 
 /** Cross-document check: keys refer to existing options/criteria and scale ratings are in range. */
-export function checkRatingsAgainstDoc(ratings: RatingsDoc, doc: ThanksmomnDoc): string[] {
+export function checkRatingsAgainstDoc(ratings: RatingsDoc, doc: DecisionDoc): string[] {
 	const crit = new Map(doc.criteria.map((c) => [c.id, c]));
 	const opts = new Set(doc.options.map((o) => o.id));
 	const errs: string[] = [];

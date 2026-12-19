@@ -11,11 +11,11 @@
 		</form>
 	</div>
 	<p class="text-slate-700">{t('app.tagline')}</p>
-	{#if data.thanksmomns.length === 0}
+	{#if data.decisions.length === 0}
 		<p class="mt-4 text-slate-700">{t('list.empty')}</p>
 	{:else}
 		<ul class="mt-4 space-y-1" aria-label={t('list.label')}>
-			{#each data.thanksmomns as d (d.id)}
+			{#each data.decisions as d (d.id)}
 				<li>{d.title} <span class="text-sm text-slate-700">({d.status})</span></li>
 			{/each}
 		</ul>

@@ -26,7 +26,7 @@ describe('migrations', () => {
 			.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table'")
 			.map((t) => t.name);
 		expect(tables).toEqual(
-			expect.arrayContaining(['thanksmomns', 'ratings', 'templates', 'attachments'])
+			expect.arrayContaining(['decisions', 'ratings', 'templates', 'attachments'])
 		);
 		expect(() => runMigrations(db)).not.toThrow();
 		expect(userVersion(db)).toBe(latest);

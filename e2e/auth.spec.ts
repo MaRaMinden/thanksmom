@@ -15,11 +15,11 @@ test('auth: redirect to login, wrong password errors, right password shows the l
 	await page.getByRole('button', { name: 'Log in' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('heading', { name: 'Thanksmom' })).toBeVisible();
-	await expect(page.getByText('No thanksmomns yet.')).toBeVisible();
+	await expect(page.getByText('No decisions yet.')).toBeVisible();
 
 	// API endpoints return 401 without a session; logout ends the session.
 	const anon = await page.context().browser()!.newContext({ baseURL: 'http://localhost:4173' });
-	expect((await anon.request.get('/api/thanksmomns')).status()).toBe(401);
+	expect((await anon.request.get('/api/decisions')).status()).toBe(401);
 	await anon.close();
 	await page.getByRole('button', { name: 'Log out' }).click();
 	await expect(page).toHaveURL(/\/login$/);

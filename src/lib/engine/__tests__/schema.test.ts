@@ -3,13 +3,13 @@ import {
 	checkRatingsAgainstDoc,
 	RatingSchema,
 	RatingsDocSchema,
-	ThanksmomnDocSchema,
+	DecisionDocSchema,
 	checkRatingAgainstCriterion,
-	type ThanksmomnDoc
+	type DecisionDoc
 } from '../../schema';
 import { A, P, Q, S, B, uid } from './fixtures';
 
-const doc = (over: Partial<ThanksmomnDoc> = {}): ThanksmomnDoc => ({
+const doc = (over: Partial<DecisionDoc> = {}): DecisionDoc => ({
 	schemaVersion: 1,
 	title: 'T',
 	description: '',
@@ -17,7 +17,7 @@ const doc = (over: Partial<ThanksmomnDoc> = {}): ThanksmomnDoc => ({
 	weightingMode: 'direct',
 	mcSeed: 42,
 	chosenOptionId: null,
-	thanksmomnNote: '',
+	decisionNote: '',
 	decidedAt: null,
 	criteria: [P, Q, S],
 	options: [A, B],
@@ -36,10 +36,10 @@ const rating = {
 
 describe('schema', () => {
 	it('accepts a valid doc', () => {
-		expect(ThanksmomnDocSchema.safeParse(doc()).success).toBe(true);
+		expect(DecisionDocSchema.safeParse(doc()).success).toBe(true);
 	});
 	it('rejects bad docs', () => {
-		const bad = (d: unknown) => expect(ThanksmomnDocSchema.safeParse(d).success).toBe(false);
+		const bad = (d: unknown) => expect(DecisionDocSchema.safeParse(d).success).toBe(false);
 		bad(doc({ title: '' }));
 		bad(doc({ chosenOptionId: uid(999) }));
 		bad(doc({ criteria: [{ ...P, worst: 5, best: 5 }] }));

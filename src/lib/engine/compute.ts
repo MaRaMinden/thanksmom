@@ -6,9 +6,9 @@ import type {
 	Notice,
 	OptionResult,
 	Result,
-	ThanksmomnModel,
+	DecisionModel,
 	RatingInput,
-	ThanksmomnDoc,
+	DecisionDoc,
 	RatingsDoc
 } from './types';
 import { ahpWeights, directWeights, norm } from './weights';
@@ -17,10 +17,10 @@ export const MC_ITERATIONS = 10_000;
 
 /** Build an engine model from the persisted documents (v1: one rater). */
 export function toModel(
-	doc: ThanksmomnDoc,
+	doc: DecisionDoc,
 	ratings: RatingsDoc,
-	extra: Pick<ThanksmomnModel, 'weightOverride' | 'iterations'> = {}
-): ThanksmomnModel {
+	extra: Pick<DecisionModel, 'weightOverride' | 'iterations'> = {}
+): DecisionModel {
 	const cells: Record<string, RatingInput[]> = {};
 	for (const [k, r] of Object.entries(ratings.ratings))
 		cells[k] = [{ value: r.value, min: r.min, max: r.max }];
@@ -37,7 +37,7 @@ export function toModel(
 
 type Cell = { value: number; min: number; max: number };
 
-export function compute(model: ThanksmomnModel): Result {
+export function compute(model: DecisionModel): Result {
 	const { criteria, options } = model;
 	const empty: Result = {
 		error: null,

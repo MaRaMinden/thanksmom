@@ -1,5 +1,5 @@
 import type { Criterion, Option } from '../../schema';
-import type { RatingInput, ThanksmomnModel } from '../types';
+import type { RatingInput, DecisionModel } from '../types';
 
 export const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -70,7 +70,7 @@ export const F1_RATINGS: Record<string, Cell> = {
 	'C:Support': [10]
 };
 
-export function f1(over: Partial<ThanksmomnModel> = {}): ThanksmomnModel {
+export function f1(over: Partial<DecisionModel> = {}): DecisionModel {
 	return {
 		criteria: [P, Q, S],
 		options: [A, B, C],

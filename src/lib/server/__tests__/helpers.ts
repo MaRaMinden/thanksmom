@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { RatingsDoc, ThanksmomnDoc } from '../../schema';
+import type { RatingsDoc, DecisionDoc } from '../../schema';
 import { A, B, C, P, Q, S } from '../../engine/__tests__/fixtures';
 import { openDb, type Db } from '../db';
 import { runMigrations } from '../migrate';
@@ -33,8 +33,8 @@ export function makeEnv(maxUploadBytes = 1024 * 1024): TestEnv {
 	};
 }
 
-/** F1 criteria + options as a draft thanksmomn document. */
-export function f1Doc(over: Partial<ThanksmomnDoc> = {}): ThanksmomnDoc {
+/** F1 criteria + options as a draft decision document. */
+export function f1Doc(over: Partial<DecisionDoc> = {}): DecisionDoc {
 	return {
 		schemaVersion: 1,
 		title: 'F1',
@@ -43,7 +43,7 @@ export function f1Doc(over: Partial<ThanksmomnDoc> = {}): ThanksmomnDoc {
 		weightingMode: 'direct',
 		mcSeed: 42,
 		chosenOptionId: null,
-		thanksmomnNote: '',
+		decisionNote: '',
 		decidedAt: null,
 		criteria: [P, Q, S],
 		options: [A, B, C],

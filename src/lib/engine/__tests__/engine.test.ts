@@ -6,13 +6,13 @@ import {
 	mulberry32,
 	NotImplemented,
 	norm,
-	type ThanksmomnModel
+	type DecisionModel
 } from '../index';
 import { A, B, crit, f1, F1_RATINGS, judg, opt, P, Q, ratings, S } from './fixtures';
 
 const near = (a: number | null, b: number, tol = 1e-6) =>
 	expect(Math.abs(a! - b)).toBeLessThan(tol);
-const byName = (m: ThanksmomnModel, r: ReturnType<typeof compute>, name: string) =>
+const byName = (m: DecisionModel, r: ReturnType<typeof compute>, name: string) =>
 	r.options[m.options.findIndex((o) => o.name === name)];
 
 describe('F1 direct weights', () => {
@@ -232,7 +232,7 @@ describe('notices & ties', () => {
 	it('tied winners share rank 1, ordered by index, and raise a notice', () => {
 		const cs = [crit(1, { name: 'X', worst: 0, best: 10 })];
 		const os = [opt(1, 'o1'), opt(2, 'o2')];
-		const m: ThanksmomnModel = {
+		const m: DecisionModel = {
 			criteria: cs,
 			options: os,
 			weightingMode: 'direct',
@@ -249,7 +249,7 @@ describe('notices & ties', () => {
 	it('uncertain ranking when top win probability < 60 %', () => {
 		const cs = [crit(1, { name: 'X', worst: 0, best: 10 })];
 		const os = [opt(1, 'o1'), opt(2, 'o2')];
-		const m: ThanksmomnModel = {
+		const m: DecisionModel = {
 			criteria: cs,
 			options: os,
 			weightingMode: 'direct',
@@ -281,7 +281,7 @@ describe('property tests', () => {
 				if (c.worst === c.best) c.best = c.worst + 50;
 			});
 			const os = Array.from({ length: no }, (_, i) => opt(i + 1, `o${i}`));
-			const cells: ThanksmomnModel['ratings'] = {};
+			const cells: DecisionModel['ratings'] = {};
 			for (const o of os)
 				for (const c of cs) {
 					const v = Math.round(rnd() * 100);

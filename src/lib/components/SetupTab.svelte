@@ -9,6 +9,11 @@
 	let newOption = $state('');
 	let newCriterion = $state('');
 	let openIds = $state<string[]>([]);
+	function setOpen(id: string, open: boolean) {
+		const has = openIds.includes(id);
+		if (open && !has) openIds.push(id);
+		else if (!open && has) openIds.splice(openIds.indexOf(id), 1);
+	}
 
 	function addOption() {
 		const name = newOption.trim();
@@ -186,7 +191,11 @@
 					{#if c.name.trim() === ''}
 						<p role="alert" class="text-sm text-red-700">{t('setup.err.name')}</p>
 					{/if}
-					<details class="mt-2" open={openIds.includes(c.id)}>
+					<details
+						class="mt-2"
+						open={openIds.includes(c.id)}
+						ontoggle={(e) => setOpen(c.id, e.currentTarget.open)}
+					>
 						<summary class="cursor-pointer text-sm">
 							{t('setup.edit')}<span class="sr-only">: {c.name}</span>
 						</summary>

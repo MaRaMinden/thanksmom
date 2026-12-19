@@ -5,7 +5,8 @@
 
 	let { data } = $props();
 	let title = $state('');
-	let templateId = $state('');
+	import { page } from '$app/state';
+	let templateId = $state(page.url.searchParams.get('template') ?? '');
 	let busy = $state(false);
 	let error = $state(false);
 	let toDelete = $state<{ id: string; title: string } | null>(null);

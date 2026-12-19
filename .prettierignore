@@ -7,3 +7,4 @@ test-results
 playwright-report
 src/lib/engine/__tests__/__snapshots__
 docs/SPEC.md
+__snapshots__

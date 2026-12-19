@@ -12,6 +12,7 @@
 		<a href="/" class="block text-lg font-semibold">{t('app.name')}</a>
 		<div class="mt-3 flex flex-wrap gap-2 text-sm">
 			<a href="/" class="rounded border bg-white px-2 py-1">{t('nav.new')}</a>
+			<a href="/templates" class="rounded border bg-white px-2 py-1">{t('nav.templates')}</a>
 			<form method="POST" action="/logout">
 				<button class="rounded border bg-white px-2 py-1">{t('auth.logout')}</button>
 			</form>

@@ -1,1 +1,48 @@
 @import 'tailwindcss';
+
+/* Rendered Markdown report (public share page). */
+.report h1 {
+	font-size: 1.75rem;
+	font-weight: 600;
+	margin: 0 0 0.75rem;
+}
+.report h2 {
+	font-size: 1.35rem;
+	font-weight: 600;
+	margin: 1.75rem 0 0.5rem;
+}
+.report h3 {
+	font-size: 1.1rem;
+	font-weight: 600;
+	margin: 1.25rem 0 0.5rem;
+}
+.report p,
+.report ul {
+	margin: 0.5rem 0;
+}
+.report ul {
+	list-style: disc;
+	padding-left: 1.25rem;
+}
+.report a {
+	color: #1e40af;
+	text-decoration: underline;
+}
+.report table {
+	border-collapse: collapse;
+	margin: 0.5rem 0;
+	display: block;
+	overflow-x: auto;
+}
+.report th,
+.report td {
+	border: 1px solid #cbd5e1;
+	padding: 0.25rem 0.6rem;
+}
+.report th {
+	background: #f1f5f9;
+	text-align: left;
+}
+.report hr {
+	margin: 1.5rem 0 0.75rem;
+}

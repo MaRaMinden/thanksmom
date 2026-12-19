@@ -137,6 +137,7 @@ export type WorkspaceInit = {
 	decision: { doc: DecisionDoc; version: number };
 	ratings: { doc: RatingsDoc; version: number };
 	attachments: AttachmentMeta[];
+	shareToken?: string | null;
 };
 
 /** Both documents of one decision plus the editing operations the tabs share. */
@@ -145,6 +146,8 @@ export class Workspace {
 	readonly decision: SavedDoc<DecisionDoc>;
 	readonly ratings: SavedDoc<RatingsDoc>;
 	attachments = $state<AttachmentMeta[]>([]);
+	/** Public share token, or null when the decision is not shared. */
+	shareToken = $state<string | null>(null);
 
 	readOnly = $derived.by(() => this.decision.doc.status === 'decided');
 	directResult = $derived.by(() => directWeights(this.decision.doc.criteria));
@@ -171,6 +174,7 @@ export class Workspace {
 	constructor(init: WorkspaceInit) {
 		this.id = init.id;
 		this.attachments = init.attachments;
+		this.shareToken = init.shareToken ?? null;
 		this.decision = new SavedDoc(
 			`/api/decisions/${init.id}`,
 			init.decision.doc,

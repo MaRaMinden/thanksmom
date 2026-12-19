@@ -25,6 +25,7 @@ export default defineConfig({
 			PORT: '4173',
 			ORIGIN: 'http://localhost:4173',
 			ADMIN_PASSWORD: 'test',
+			BODY_SIZE_LIMIT: 'Infinity',
 			DATA_DIR: dataDir
 		}
 	}

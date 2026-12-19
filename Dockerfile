@@ -7,7 +7,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:26-slim
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/app/data PORT=3000
+ENV NODE_ENV=production DATA_DIR=/app/data PORT=3000 BODY_SIZE_LIMIT=Infinity
 COPY --from=build /app/build ./build
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./

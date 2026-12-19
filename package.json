@@ -1,0 +1,43 @@
+{
+	"name": "thanksmom",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test:unit": "vitest run",
+		"test:e2e": "playwright test",
+		"verify": "npm run format:check && npm run check && npm run test:unit && npm run build && npm run test:e2e"
+	},
+	"dependencies": {
+		"@sveltejs/adapter-node": "^6.0.7",
+		"@sveltejs/kit": "^3.5.3",
+		"marked": "^18.4.2",
+		"svelte": "^5.62.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
+		"@playwright/test": "^1.66.1",
+		"@sveltejs/ts-content-mapper": "^0.2.1",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^26.6.12",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte-check": "^4.8.1",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
+	}
+}

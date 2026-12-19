@@ -1,0 +1,9 @@
+package-lock.json
+build
+.svelte-kit
+node_modules
+data
+test-results
+playwright-report
+src/lib/engine/__tests__/__snapshots__
+docs/SPEC.md

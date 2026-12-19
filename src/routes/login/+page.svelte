@@ -3,6 +3,8 @@
 	let { form } = $props();
 </script>
 
+<svelte:head><title>{t('login.title')} · {t('app.name')}</title></svelte:head>
+
 <main class="mx-auto max-w-sm p-6">
 	<h1 class="text-2xl font-semibold">{t('login.title')}</h1>
 	<form method="POST" class="mt-4 space-y-3">

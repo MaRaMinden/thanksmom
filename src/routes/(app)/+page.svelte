@@ -59,6 +59,8 @@
 	const date = (iso: string) => new Date(iso).toLocaleDateString('en-CA');
 </script>
 
+<svelte:head><title>{t('app.name')}</title></svelte:head>
+
 <main class="max-w-4xl space-y-8 p-6">
 	<header>
 		<h1 class="text-2xl font-semibold">{t('app.name')}</h1>

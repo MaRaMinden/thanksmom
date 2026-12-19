@@ -37,11 +37,13 @@
 		outOfRange && 'border-red-600'
 	]}
 	aria-pressed={selected}
-	aria-label={t('rate.cell.open', { option: optionName, criterion: criterion.name })}
 	data-testid={testid}
 	data-filled={agg ? 'true' : 'false'}
 	onclick={onopen}
 >
+	<span class="sr-only">
+		{t('rate.cell.open', { option: optionName, criterion: criterion.name })}
+	</span>
 	{#if agg}
 		<span class="flex items-center gap-1">
 			<span class="font-medium tabular-nums" data-testid="cell-value">{fmt(agg.value)}</span>

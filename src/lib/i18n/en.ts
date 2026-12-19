@@ -301,7 +301,7 @@ export const en = {
 	'templates.delete.title': 'Delete template?',
 	'templates.delete.message':
 		'The template “{name}” will be permanently deleted. Decisions made from it are not affected.',
-	'templates.use': 'Use template {name}',
+	'templates.use': 'Create decision from template {name}',
 
 	'share.title': 'Shared report',
 	'share.chart': 'Results chart',

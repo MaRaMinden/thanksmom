@@ -1,4 +1,10 @@
+import type { Actor } from '$lib/server/actor';
+
 declare global {
-	namespace App {}
+	namespace App {
+		interface Locals {
+			actor?: Actor;
+		}
+	}
 }
 export {};

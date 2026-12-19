@@ -6,6 +6,7 @@
 	import SaveIndicator from '$lib/components/SaveIndicator.svelte';
 	import SetupTab from '$lib/components/SetupTab.svelte';
 	import WeightsTab from '$lib/components/WeightsTab.svelte';
+	import RateTab from '$lib/components/RateTab.svelte';
 	import ResultsTab from '$lib/components/ResultsTab.svelte';
 	import DecideTab from '$lib/components/DecideTab.svelte';
 
@@ -95,7 +96,7 @@
 			{:else if tab === 'weights'}
 				<WeightsTab {ws} />
 			{:else if tab === 'rate'}
-				<p class="text-slate-700">{t('later.rate')}</p>
+				<RateTab {ws} />
 			{:else if tab === 'results'}
 				<ResultsTab />
 			{:else}

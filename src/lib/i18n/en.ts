@@ -53,7 +53,6 @@ export const en = {
 	'tab.results': 'Results',
 	'tab.decide': 'Decide',
 	'ws.decidedNotice': 'This decision is marked as decided and is read-only.',
-	'later.rate': 'Rating is coming soon.',
 	'later.results': 'The results are coming soon.',
 	'later.decide': 'Recording the decision is coming soon.',
 

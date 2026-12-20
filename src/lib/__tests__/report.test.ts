@@ -2,13 +2,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compute, toModel } from '../engine';
-import { A, B, C, F1_RATINGS, P, Q, S, uid } from '../engine/__tests__/fixtures';
+import { G1, A, B, C, F1_RATINGS, P, Q, S, uid } from '../engine/__tests__/fixtures';
 import { renderMarkdown } from '../markdown';
 import { renderReport, reportFilename, slugify, type ReportModel } from '../report';
 import { ratingKey, type DecisionDoc, type RatingsDoc } from '../schema';
 
 const doc: DecisionDoc = {
-	schemaVersion: 1,
+	schemaVersion: 2,
 	title: 'F1',
 	description: '',
 	status: 'draft',
@@ -17,6 +17,7 @@ const doc: DecisionDoc = {
 	chosenOptionId: null,
 	decisionNote: '',
 	decidedAt: null,
+	groups: [G1],
 	criteria: [P, Q, S],
 	options: [A, B, C],
 	ahpJudgments: []
@@ -80,6 +81,31 @@ describe('renderReport', () => {
 		const md = renderReport(model, result, opts);
 		expect(renderReport(model, result, opts)).toBe(md);
 		expect(md).toContain('| 1 | B | 61.0 |');
+	});
+
+	it('grouped documents add a group column, group weights and per-matrix CRs', () => {
+		const model = f1Model();
+		const g2 = { id: uid(902), name: 'Extras', description: '', directWeight: 50 };
+		const grouped: DecisionDoc = {
+			...model.doc,
+			weightingMode: 'ahp',
+			groups: [...model.doc.groups, g2],
+			criteria: model.doc.criteria.map((c) => (c.id === S.id ? { ...c, groupId: g2.id } : c)),
+			ahpJudgments: [
+				{ a: P.id, b: Q.id, value: 3 },
+				{ a: g2.id, b: model.doc.groups[0].id, value: 3 }
+			]
+		};
+		const md = renderReport(
+			{ ...model, doc: grouped },
+			compute(toModel(grouped, model.ratings)),
+			opts
+		);
+		expect(md).toContain('| Criterion | Group | Type |');
+		expect(md).toContain('### Group weights');
+		expect(md).toContain('- Extras: 75.0 %');
+		expect(md).toContain('Pairwise comparison between groups, CR = 0.00');
+		expect(md).toContain('Pairwise comparison within General, CR = 0.00');
 	});
 
 	it('decided status line, note and top-ranked difference', () => {

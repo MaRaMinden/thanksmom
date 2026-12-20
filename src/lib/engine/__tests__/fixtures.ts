@@ -1,11 +1,20 @@
-import type { Criterion, Option } from '../../schema';
+import type { Criterion, Group, Option } from '../../schema';
 import type { RatingInput, DecisionModel } from '../types';
 
 export const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
+/** The single group every fixture criterion belongs to unless a test says otherwise. */
+export const G1: Group = {
+	id: uid(900),
+	name: 'General',
+	description: '',
+	directWeight: 50
+};
+
 export function crit(n: number, p: Partial<Criterion> & Pick<Criterion, 'name'>): Criterion {
 	return {
 		id: uid(n),
+		groupId: G1.id,
 		description: '',
 		kind: 'scale',
 		unit: null,

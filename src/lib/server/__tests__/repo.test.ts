@@ -34,6 +34,29 @@ const upload = (id: string, text = 'hello') =>
 		bytes: new TextEncoder().encode(text)
 	});
 
+describe('schema migration on load', () => {
+	it('a stored v1 document loads as v2 and v1 bodies are accepted', () => {
+		const { id, version } = seed();
+		const { groups: _g, ...rest } = f1Doc();
+		const v1 = {
+			...rest,
+			schemaVersion: 1,
+			criteria: rest.criteria.map(({ groupId: _x, ...c }) => c)
+		};
+		env.db.run('UPDATE decisions SET doc = ? WHERE id = ?', JSON.stringify(v1), id);
+		const loaded = env.repo.get(id).doc;
+		expect(loaded.schemaVersion).toBe(2);
+		expect(loaded.groups).toHaveLength(1);
+		expect(loaded.criteria.every((c) => c.groupId === loaded.groups[0].id)).toBe(true);
+		const saved = env.repo.put(id, { version, doc: v1 });
+		expect(saved.doc.schemaVersion).toBe(2);
+		expect(
+			JSON.parse(env.db.get<{ doc: string }>('SELECT doc FROM decisions WHERE id = ?', id)!.doc)
+				.schemaVersion
+		).toBe(2);
+	});
+});
+
 describe('document versioning', () => {
 	it('stale version ⇒ 409 with the current document; right version saves and increments', () => {
 		const { id, version } = seed();
@@ -61,7 +84,7 @@ describe('document versioning', () => {
 	it('rejects unknown schemaVersion and invalid docs with 400', () => {
 		const { id, version } = seed();
 		expect(
-			err(() => env.repo.put(id, { version, doc: { ...f1Doc(), schemaVersion: 2 } })).status
+			err(() => env.repo.put(id, { version, doc: { ...f1Doc(), schemaVersion: 3 } })).status
 		).toBe(400);
 		expect(err(() => env.repo.put(id, { version, doc: { ...f1Doc(), title: '' } })).status).toBe(
 			400

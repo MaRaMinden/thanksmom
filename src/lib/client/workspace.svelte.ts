@@ -1,5 +1,5 @@
 import { invalidate } from '$app/navigation';
-import { directWeights, ahpWeights } from '$lib/engine';
+import { groupedWeights } from '$lib/engine';
 import {
 	DecisionDocSchema,
 	RatingsDocSchema,
@@ -7,12 +7,14 @@ import {
 	ratingKey,
 	type Criterion,
 	type DecisionDoc,
+	type Group,
 	type Link,
 	type Option,
 	type Rating,
 	type RatingsDoc
 } from '$lib/schema';
 import { clearJudgment, setJudgment } from '$lib/ahp';
+import { ahpBlocker, sortByGroup } from '$lib/groups';
 import { uuid } from './uuid';
 
 export type SaveState =
@@ -150,10 +152,8 @@ export class Workspace {
 	shareToken = $state<string | null>(null);
 
 	readOnly = $derived.by(() => this.decision.doc.status === 'decided');
-	directResult = $derived.by(() => directWeights(this.decision.doc.criteria));
-	ahpResult = $derived.by(() =>
-		ahpWeights(this.decision.doc.criteria, this.decision.doc.ahpJudgments)
-	);
+	directResult = $derived.by(() => this.weightsFor('direct'));
+	ahpResult = $derived.by(() => this.weightsFor('ahp'));
 	ratingCount = $derived.by(() =>
 		this.decision.doc.options.reduce(
 			(n, o) =>
@@ -218,9 +218,56 @@ export class Workspace {
 		return o.id;
 	}
 
-	addCriterion(name: string) {
+	private weightsFor(mode: 'direct' | 'ahp') {
+		const d = this.decision.doc;
+		return groupedWeights(d.criteria, d.groups, d.ahpJudgments, mode);
+	}
+
+	/** Pairwise mode is only valid while every matrix has 2–10 elements. */
+	private fixMode() {
+		if (this.doc.weightingMode === 'ahp' && ahpBlocker(this.doc)) this.doc.weightingMode = 'direct';
+	}
+
+	addGroup(name: string) {
+		const g: Group = { id: uuid(), name, description: '', directWeight: 50 };
+		this.doc.groups.push(g);
+		this.fixMode();
+		this.touch();
+		return g.id;
+	}
+
+	moveGroup(index: number, delta: -1 | 1) {
+		const j = index + delta;
+		if (j < 0 || j >= this.doc.groups.length) return;
+		const gs = this.doc.groups;
+		[gs[index], gs[j]] = [gs[j], gs[index]];
+		sortByGroup(this.doc);
+		this.touch();
+	}
+
+	/** Only empty groups can be deleted, and never the last one. */
+	removeGroup(id: string) {
+		if (this.doc.groups.length < 2 || this.doc.criteria.some((c) => c.groupId === id)) return;
+		this.doc.groups = this.doc.groups.filter((g) => g.id !== id);
+		this.doc.ahpJudgments = this.doc.ahpJudgments.filter((j) => j.a !== id && j.b !== id);
+		this.fixMode();
+		this.touch();
+	}
+
+	/** Moves a criterion to another group; its within-group judgments no longer apply. */
+	setGroup(c: Criterion, groupId: string) {
+		if (c.groupId === groupId) return;
+		this.doc.ahpJudgments = this.doc.ahpJudgments.filter((j) => j.a !== c.id && j.b !== c.id);
+		c.groupId = groupId;
+		sortByGroup(this.doc);
+		this.fixMode();
+		this.touch();
+	}
+
+	addCriterion(name: string, groupId?: string) {
 		const c: Criterion = {
 			id: uuid(),
+			groupId: groupId ?? this.doc.groups[this.doc.groups.length - 1].id,
 			name,
 			description: '',
 			kind: 'scale',
@@ -232,6 +279,7 @@ export class Workspace {
 			mustHaveThreshold: null
 		};
 		this.doc.criteria.push(c);
+		sortByGroup(this.doc);
 		this.touch();
 		return c.id;
 	}
@@ -242,6 +290,14 @@ export class Workspace {
 		if (j < 0 || j >= arr.length) return;
 		[arr[index], arr[j]] = [arr[j], arr[index]];
 		this.touch();
+	}
+
+	/** Moves a criterion within its group (criteria of one group are contiguous). */
+	moveCriterion(id: string, delta: -1 | 1) {
+		const i = this.doc.criteria.findIndex((c) => c.id === id);
+		const j = i + delta;
+		if (i < 0 || this.doc.criteria[j]?.groupId !== this.doc.criteria[i].groupId) return;
+		this.move('criteria', i, delta);
 	}
 
 	/** Drops ratings locally exactly as the server will (no ratings version bump on its side). */
@@ -263,8 +319,7 @@ export class Workspace {
 	removeCriterion(id: string) {
 		this.doc.criteria = this.doc.criteria.filter((c) => c.id !== id);
 		this.doc.ahpJudgments = this.doc.ahpJudgments.filter((j) => j.a !== id && j.b !== id);
-		if (this.doc.criteria.length < 2 || this.doc.criteria.length > 10)
-			this.doc.weightingMode = 'direct';
+		this.fixMode();
 		this.dropRatings((_o, c) => c === id);
 		this.touch();
 	}

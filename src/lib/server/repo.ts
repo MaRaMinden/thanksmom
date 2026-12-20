@@ -70,25 +70,22 @@ type AttRow = {
 
 const emptyRatings = (): RatingsDoc => ({ schemaVersion: 1, ratings: {} });
 
-/** Future document migrations are pure functions migrateDoc(vN) → vN+1, applied on load. */
-function migrateDoc(raw: unknown): unknown {
-	return raw;
-}
-
 function parseIssues(err: z.ZodError) {
 	return err.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
 }
 
-/** Validates an incoming `{ version, doc }` body. Unknown schemaVersion ⇒ 400. */
+/** Validates an incoming `{ version, doc }` body. Unsupported schemaVersion ⇒ 400. */
 function parseBody<S extends z.ZodType>(
 	body: unknown,
-	schema: S
+	schema: S,
+	versions: number[]
 ): { version: number; doc: z.infer<S> } {
 	if (typeof body !== 'object' || body === null) throw new RepoError(400, 'Invalid body');
 	const { version, doc } = body as { version?: unknown; doc?: unknown };
 	if (!Number.isInteger(version)) throw new RepoError(400, 'version must be an integer');
 	const sv = (doc as { schemaVersion?: unknown } | null)?.schemaVersion;
-	if (sv !== 1) throw new RepoError(400, 'Unsupported schemaVersion');
+	if (typeof sv !== 'number' || !versions.includes(sv))
+		throw new RepoError(400, 'Unsupported schemaVersion');
 	const r = schema.safeParse(doc);
 	if (!r.success) throw new RepoError(400, 'Invalid document', { issues: parseIssues(r.error) });
 	return { version: version as number, doc: r.data };
@@ -108,8 +105,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 		if (!r) throw new RepoError(404, 'Not found');
 		return r;
 	};
-	const parseDoc = (r: DocRow): DecisionDoc =>
-		DecisionDocSchema.parse(migrateDoc(JSON.parse(r.doc)));
+	const parseDoc = (r: DocRow): DecisionDoc => DecisionDocSchema.parse(JSON.parse(r.doc)); // migrates v1 → v2 on load
 	const ratingsRow = (id: string) =>
 		db.get<{ version: number; doc: string }>(
 			'SELECT version, doc FROM ratings WHERE decision_id = ? AND rater_id = ?',
@@ -119,7 +115,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 	const loadRatings = (id: string): Loaded<RatingsDoc> => {
 		const r = ratingsRow(id);
 		if (!r) return { doc: emptyRatings(), version: 0 };
-		return { doc: RatingsDocSchema.parse(migrateDoc(JSON.parse(r.doc))), version: r.version };
+		return { doc: RatingsDocSchema.parse(JSON.parse(r.doc)), version: r.version };
 	};
 	const attachmentIdsOf = (ratings: RatingsDoc) =>
 		new Set(Object.values(ratings.ratings).flatMap((r) => r.attachmentIds));
@@ -167,7 +163,11 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 
 		create(ownerId: string, input: { title?: string; templateId?: string } = {}) {
 			const title = (input.title ?? '').trim().slice(0, 200) || 'Untitled';
-			let payload: TemplatePayload = { weightingMode: 'direct', criteria: [], ahpJudgments: [] };
+			let payload: TemplatePayload = TemplatePayloadSchema.parse({
+				weightingMode: 'direct',
+				criteria: [],
+				ahpJudgments: []
+			});
 			if (input.templateId) payload = repo.getTemplate(input.templateId).payload;
 			const doc = instantiateTemplate(payload, title);
 			return db.transaction(() => {
@@ -188,7 +188,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 
 		/** Optimistic-concurrency save of the decision document (SPEC §3, §5.3). */
 		put(id: string, body: unknown): Loaded<DecisionDoc> {
-			const { version, doc } = parseBody(body, DecisionDocSchema);
+			const { version, doc } = parseBody(body, DecisionDocSchema, [1, 2]);
 			const orphanedFiles: string[] = [];
 			const out = db.transaction(() => {
 				const stored = row(id);
@@ -282,7 +282,7 @@ export function createRepo({ db, filesDir, maxUploadBytes }: RepoOptions) {
 		},
 
 		putRatings(id: string, body: unknown): Loaded<RatingsDoc> {
-			const { version, doc } = parseBody(body, RatingsDocSchema);
+			const { version, doc } = parseBody(body, RatingsDocSchema, [1]);
 			return db.transaction(() => {
 				const stored = row(id);
 				const decision = parseDoc(stored);

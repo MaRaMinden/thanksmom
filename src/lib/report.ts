@@ -2,6 +2,7 @@ import { t } from './i18n';
 import type { Criterion, DecisionDoc, RatingsDoc } from './schema';
 import { ratingKey } from './schema';
 import type { Result } from './engine';
+import { isGrouped } from './groups';
 import { fmtNum, fmtPct, fmtRange, fmtScore, fmtWin, noticeText } from './format';
 
 export interface ReportModel {
@@ -138,9 +139,11 @@ export function renderReport(model: ReportModel, result: Result, opts: ReportOpt
 
 	// ---- Criteria & weights ----
 	push(`## ${t('report.criteria')}`);
+	const grouped = isGrouped(doc);
+	const groupName = (id: string) => doc.groups.find((g) => g.id === id)?.name ?? '';
 	out.push(
-		`| ${t('results.col.criterion')} | ${t('report.col.type')} | ${t('report.col.range')} | ${t('report.col.mustHave')} | ${t('report.col.weightPct')} |`,
-		'| --- | --- | --- | --- | ---: |'
+		`| ${t('results.col.criterion')} |${grouped ? ` ${t('report.col.group')} |` : ''} ${t('report.col.type')} | ${t('report.col.range')} | ${t('report.col.mustHave')} | ${t('report.col.weightPct')} |`,
+		`| --- |${grouped ? ' --- |' : ''} --- | --- | --- | ---: |`
 	);
 	doc.criteria.forEach((c, i) => {
 		const type = c.kind === 'scale' ? t('report.type.scale') : t('report.type.raw');
@@ -149,12 +152,34 @@ export function renderReport(model: ReportModel, result: Result, opts: ReportOpt
 				? '–'
 				: `${c.best < c.worst ? '≤' : '≥'} ${num(c, c.mustHaveThreshold)}`;
 		out.push(
-			`| ${cell(c.name)} | ${type} | ${num(c, c.worst)} → ${num(c, c.best)} | ${must} | ${fmtPct(result.weights[i] ?? 0)} |`
+			`| ${cell(c.name)} |${grouped ? ` ${cell(groupName(c.groupId))} |` : ''} ${type} | ${num(c, c.worst)} → ${num(c, c.best)} | ${must} | ${fmtPct(result.weights[i] ?? 0)} |`
 		);
 	});
 	out.push('');
-	if (doc.weightingMode === 'ahp' && result.ahp)
-		push(t('report.ahp', { cr: result.ahp.cr.toFixed(2) }));
+	if (grouped) {
+		push(`### ${t('report.groups')}`);
+		for (const g of doc.groups) {
+			const w = doc.criteria.reduce(
+				(sum, c, i) => (c.groupId === g.id ? sum + (result.weights[i] ?? 0) : sum),
+				0
+			);
+			out.push(`- ${cell(g.name)}: ${fmtPct(w)} %`);
+		}
+		out.push('');
+	}
+	if (doc.weightingMode === 'ahp' && result.ahp) {
+		if (!grouped) push(t('report.ahp', { cr: result.ahp.cr.toFixed(2) }));
+		else {
+			for (const m of result.ahpMatrices)
+				out.push(
+					'- ' +
+						(m.groupId === null
+							? t('report.ahpGroups', { cr: m.info.cr.toFixed(2) })
+							: t('report.ahpInGroup', { name: groupName(m.groupId), cr: m.info.cr.toFixed(2) }))
+				);
+			out.push('');
+		}
+	}
 
 	// ---- Ratings & evidence ----
 	push(`## ${t('report.ratings')}`);

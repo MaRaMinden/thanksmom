@@ -7,10 +7,10 @@ import {
 	checkRatingAgainstCriterion,
 	type DecisionDoc
 } from '../../schema';
-import { A, P, Q, S, B, uid } from './fixtures';
+import { G1, A, P, Q, S, B, uid } from './fixtures';
 
 const doc = (over: Partial<DecisionDoc> = {}): DecisionDoc => ({
-	schemaVersion: 1,
+	schemaVersion: 2,
 	title: 'T',
 	description: '',
 	status: 'draft',
@@ -19,6 +19,7 @@ const doc = (over: Partial<DecisionDoc> = {}): DecisionDoc => ({
 	chosenOptionId: null,
 	decisionNote: '',
 	decidedAt: null,
+	groups: [G1],
 	criteria: [P, Q, S],
 	options: [A, B],
 	ahpJudgments: [],
@@ -54,7 +55,7 @@ describe('schema', () => {
 				]
 			})
 		);
-		bad({ ...doc(), schemaVersion: 2 });
+		bad({ ...doc(), schemaVersion: 3 });
 		bad(doc({ options: [{ ...A, links: [{ url: 'javascript:alert(1)', title: null }] }] }));
 	});
 	it('rating: rejects min > value and max < value', () => {

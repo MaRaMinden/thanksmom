@@ -1,9 +1,11 @@
-import type { AhpJudgment, Criterion, Option, DecisionDoc, RatingsDoc } from '../schema';
+import type { AhpJudgment, Criterion, Group, Option, DecisionDoc, RatingsDoc } from '../schema';
 
 export type RatingInput = { value: number; min: number; max: number; raterId?: string };
 
 export type DecisionModel = {
 	criteria: Criterion[];
+	/** Optional: absent or empty ⇒ one group holding every criterion. */
+	groups?: Group[];
 	options: Option[];
 	weightingMode: 'direct' | 'ahp';
 	ahpJudgments: AhpJudgment[];
@@ -26,10 +28,16 @@ export type AhpInfo = {
 	mostInconsistent: { aId: string; bId: string; deviation: number } | null;
 };
 
+/** One AHP matrix: the groups (`groupId` null) or the criteria of one group. */
+export type AhpMatrix = { groupId: string | null; ids: string[]; info: AhpInfo };
+
 export type WeightsResult = {
 	weights: number[];
 	error: 'NO_WEIGHTS' | 'AHP_RANGE' | null;
+	/** Single matrix: its info. Several: worst CR, summed judgment counts. */
 	ahp: AhpInfo | null;
+	/** Per-matrix diagnostics (AHP mode only). */
+	matrices: AhpMatrix[];
 };
 
 export type MustHaveFailure = {
@@ -76,6 +84,7 @@ export type Result = {
 	error: WeightsResult['error'];
 	weights: number[];
 	ahp: AhpInfo | null;
+	ahpMatrices: AhpMatrix[];
 	/** One entry per option, in option array order. */
 	options: OptionResult[];
 	/** Ranked option ids, best first. */

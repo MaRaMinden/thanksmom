@@ -36,9 +36,18 @@ export const LinkSchema = z.object({
 	title: z.string().max(200).nullable()
 });
 
+export const GroupSchema = z.object({
+	id: z.uuid(),
+	name: z.string().min(1).max(100),
+	description: md(),
+	/** Direct weighting: raw 0–100 weight of the group (ignored with a single group). */
+	directWeight: z.number().min(0).max(100).default(50)
+});
+
 export const CriterionSchema = z
 	.object({
 		id: z.uuid(),
+		groupId: z.uuid(),
 		name: z.string().min(1).max(100),
 		description: md(),
 		kind: z.enum(['scale', 'raw']),
@@ -69,9 +78,9 @@ export const AhpJudgmentSchema = z.object({
 	value: z.number().refine(isAhpValue, 'Must be one of 1/9 … 1 … 9')
 });
 
-export const DecisionDocSchema = z
+const DecisionDocV2Schema = z
 	.object({
-		schemaVersion: z.literal(1),
+		schemaVersion: z.literal(2),
 		title: z.string().min(1).max(200),
 		description: md(),
 		status: z.enum(['draft', 'decided']),
@@ -80,6 +89,7 @@ export const DecisionDocSchema = z
 		chosenOptionId: z.uuid().nullable(),
 		decisionNote: md(),
 		decidedAt: z.iso.datetime().nullable(),
+		groups: z.array(GroupSchema).min(1).max(30),
 		criteria: z.array(CriterionSchema).max(30),
 		options: z.array(OptionSchema).max(50),
 		ahpJudgments: z.array(AhpJudgmentSchema)
@@ -93,11 +103,37 @@ export const DecisionDocSchema = z
 			ctx.addIssue({ code: 'custom', path: ['options'], message: 'Duplicate option id' });
 		if (d.chosenOptionId !== null && !oIds.has(d.chosenOptionId))
 			ctx.addIssue({ code: 'custom', path: ['chosenOptionId'], message: 'Unknown option' });
+		const gIds = new Set(d.groups.map((g) => g.id));
+		if (gIds.size !== d.groups.length)
+			ctx.addIssue({ code: 'custom', path: ['groups'], message: 'Duplicate group id' });
+		if (d.groups.some((g) => cIds.has(g.id)))
+			ctx.addIssue({
+				code: 'custom',
+				path: ['groups'],
+				message: 'Group id clashes with criterion'
+			});
+		d.criteria.forEach((c, i) => {
+			if (!gIds.has(c.groupId))
+				ctx.addIssue({
+					code: 'custom',
+					path: ['criteria', i, 'groupId'],
+					message: 'Unknown group'
+				});
+		});
+		const groupOf = new Map(d.criteria.map((c) => [c.id, c.groupId]));
 		const seen = new Set<string>();
 		d.ahpJudgments.forEach((j, i) => {
 			const path = ['ahpJudgments', i];
-			if (!cIds.has(j.a) || !cIds.has(j.b))
-				ctx.addIssue({ code: 'custom', path, message: 'Unknown criterion in judgment' });
+			const bothGroups = gIds.has(j.a) && gIds.has(j.b);
+			const bothCriteria = cIds.has(j.a) && cIds.has(j.b);
+			if (!bothGroups && !bothCriteria)
+				ctx.addIssue({ code: 'custom', path, message: 'Unknown element in judgment' });
+			else if (bothCriteria && groupOf.get(j.a) !== groupOf.get(j.b))
+				ctx.addIssue({
+					code: 'custom',
+					path,
+					message: 'Judgment between criteria of different groups'
+				});
 			if (!(j.a < j.b))
 				ctx.addIssue({ code: 'custom', path, message: 'Judgment must be stored with a < b' });
 			const k = `${j.a}:${j.b}`;
@@ -105,6 +141,28 @@ export const DecisionDocSchema = z
 			seen.add(k);
 		});
 	});
+
+/** Default group id given to every criterion of a migrated v1 document (distinct from any criterion id). */
+export const DEFAULT_GROUP_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+
+/**
+ * Pure document migration (SPEC §5.3): v1 → v2 puts all criteria into one default group.
+ * Anything that is not a v1 decision document is returned unchanged.
+ */
+export function migrateDoc(raw: unknown): unknown {
+	if (typeof raw !== 'object' || raw === null) return raw;
+	const d = raw as { schemaVersion?: unknown; criteria?: unknown };
+	if (d.schemaVersion !== 1 || !Array.isArray(d.criteria)) return raw;
+	return {
+		...d,
+		schemaVersion: 2,
+		groups: [{ id: DEFAULT_GROUP_ID, name: 'General', description: '', directWeight: 50 }],
+		criteria: d.criteria.map((c) => ({ ...(c as object), groupId: DEFAULT_GROUP_ID }))
+	};
+}
+
+/** Accepts v1 (migrated on the fly) and v2 documents; the output is always v2. */
+export const DecisionDocSchema = z.preprocess(migrateDoc, DecisionDocV2Schema);
 
 export const RatingKeySchema = z.string().regex(/^[0-9a-f-]{36}:[0-9a-f-]{36}$/i);
 
@@ -132,8 +190,19 @@ export const RatingsDocSchema = z.object({
 
 export const TemplatePayloadSchema = z.object({
 	weightingMode: z.enum(['direct', 'ahp']),
+	/** Optional for payloads saved before groups existed: then one default group. */
+	groups: z
+		.array(
+			z.object({
+				name: z.string().min(1).max(100),
+				description: md(),
+				directWeight: z.number().min(0).max(100)
+			})
+		)
+		.default([]),
 	criteria: z.array(
 		z.object({
+			groupIndex: z.number().int().min(0).default(0),
 			name: z.string().min(1).max(100),
 			description: md(),
 			kind: z.enum(['scale', 'raw']),
@@ -151,10 +220,20 @@ export const TemplatePayloadSchema = z.object({
 			bIndex: z.number().int().min(0),
 			value: z.number().refine(isAhpValue)
 		})
-	)
+	),
+	groupJudgments: z
+		.array(
+			z.object({
+				aIndex: z.number().int().min(0),
+				bIndex: z.number().int().min(0),
+				value: z.number().refine(isAhpValue)
+			})
+		)
+		.default([])
 });
 
 export type Link = z.infer<typeof LinkSchema>;
+export type Group = z.infer<typeof GroupSchema>;
 export type Criterion = z.infer<typeof CriterionSchema>;
 export type Option = z.infer<typeof OptionSchema>;
 export type AhpJudgment = z.infer<typeof AhpJudgmentSchema>;

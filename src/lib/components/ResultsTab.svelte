@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n';
 	import type { Workspace } from '$lib/client/workspace.svelte';
 	import { compute, toModel } from '$lib/engine';
+	import { criterionLabel, isGrouped } from '$lib/groups';
 	import { chartRows, fmtNum, fmtPct, fmtRange, fmtScore, fmtWin, noticeText } from '$lib/format';
 	import type { DecisionDoc, RatingsDoc } from '$lib/schema';
 	import ScoreChart from './ScoreChart.svelte';
@@ -30,7 +31,7 @@
 
 	/** Raw slider values: direct weights, or the AHP-derived weights scaled to 0–100. */
 	const storedRaw = $derived(
-		doc.weightingMode === 'direct'
+		doc.weightingMode === 'direct' && !isGrouped(doc)
 			? doc.criteria.map((c) => c.directWeight)
 			: stored.weights.map((w) => w * 100)
 	);
@@ -45,7 +46,17 @@
 	function apply() {
 		if (!whatIf) return;
 		doc.weightingMode = 'direct';
-		doc.criteria.forEach((c, i) => (c.directWeight = Math.min(100, Math.max(0, whatIf![i]))));
+		if (isGrouped(doc)) {
+			// Keep the effective weights: group weight = its share, criteria weights = their shares.
+			const total = whatIf.reduce((a, b) => a + Math.max(0, b), 0);
+			doc.criteria.forEach((c, i) => (c.directWeight = (100 * Math.max(0, whatIf![i])) / total));
+			for (const g of doc.groups)
+				g.directWeight = doc.criteria.reduce(
+					(sum, c) => (c.groupId === g.id ? sum + c.directWeight : sum),
+					0
+				);
+		} else
+			doc.criteria.forEach((c, i) => (c.directWeight = Math.min(100, Math.max(0, whatIf![i]))));
 		ws.touch();
 		whatIf = null;
 	}
@@ -55,7 +66,7 @@
 	}
 
 	const names = $derived(new Map(doc.options.map((o) => [o.id, o.name])));
-	const critNames = $derived(doc.criteria.map((c) => c.name));
+	const critNames = $derived(doc.criteria.map((c) => criterionLabel(doc, c)));
 	const name = (id: string) => names.get(id) ?? '';
 	const rows = $derived(chartRows(names, result));
 	const byId = $derived(new Map(result.options.map((o) => [o.optionId, o])));
@@ -63,7 +74,10 @@
 	const excluded = $derived(result.options.filter((o) => o.status === 'excluded'));
 	const atRisk = $derived(result.options.filter((o) => o.status === 'ranked' && o.atRisk.length));
 	const incomplete = $derived(result.options.filter((o) => o.status === 'incomplete'));
-	const critName = (id: string) => doc.criteria.find((c) => c.id === id)?.name ?? '';
+	const critName = (id: string) => {
+		const c = doc.criteria.find((x) => x.id === id);
+		return c ? criterionLabel(doc, c) : '';
+	};
 </script>
 
 {#if doc.options.length === 0 || doc.criteria.length === 0}
@@ -257,8 +271,8 @@
 				{#each doc.criteria as c, i (c.id)}
 					<li class="grid items-center gap-2 sm:grid-cols-[12rem_1fr_8rem]">
 						<label for={`whatif-slider-${i}`} class="text-sm font-medium">
-							<span class="sr-only">{t('whatif.slider', { name: c.name })}</span>
-							<span aria-hidden="true">{c.name}</span>
+							<span class="sr-only">{t('whatif.slider', { name: criterionLabel(doc, c) })}</span>
+							<span aria-hidden="true">{criterionLabel(doc, c)}</span>
 						</label>
 						<input
 							id={`whatif-slider-${i}`}

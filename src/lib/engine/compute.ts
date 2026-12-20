@@ -11,7 +11,7 @@ import type {
 	DecisionDoc,
 	RatingsDoc
 } from './types';
-import { ahpWeights, directWeights, norm } from './weights';
+import { directWeights, groupedWeights, norm } from './weights';
 
 export const MC_ITERATIONS = 10_000;
 
@@ -26,6 +26,7 @@ export function toModel(
 		cells[k] = [{ value: r.value, min: r.min, max: r.max }];
 	return {
 		criteria: doc.criteria,
+		groups: doc.groups,
 		options: doc.options,
 		weightingMode: doc.weightingMode,
 		ahpJudgments: doc.ahpJudgments,
@@ -43,6 +44,7 @@ export function compute(model: DecisionModel): Result {
 		error: null,
 		weights: criteria.map(() => 0),
 		ahp: null,
+		ahpMatrices: [],
 		options: [],
 		ranking: [],
 		topOptionId: null,
@@ -56,19 +58,22 @@ export function compute(model: DecisionModel): Result {
 		};
 	}
 
-	const wr =
-		model.weightingMode === 'ahp' && !model.weightOverride
-			? ahpWeights(criteria, model.ahpJudgments)
-			: directWeights(criteria, model.weightOverride);
+	const stored = (mode: 'direct' | 'ahp') =>
+		groupedWeights(criteria, model.groups, model.ahpJudgments, mode);
+	const wr = model.weightOverride
+		? directWeights(criteria, model.weightOverride)
+		: stored(model.weightingMode);
 	// In what-if mode the AHP diagnostics are still shown for the stored judgments.
-	const ahp =
-		wr.ahp ?? (model.weightingMode === 'ahp' ? ahpWeights(criteria, model.ahpJudgments).ahp : null);
+	const diag = wr.matrices.length > 0 || model.weightingMode !== 'ahp' ? wr : stored('ahp');
+	const ahp = wr.ahp ?? (model.weightingMode === 'ahp' ? diag.ahp : null);
+	const ahpMatrices = model.weightingMode === 'ahp' ? diag.matrices : [];
 	if (wr.error) {
 		return {
 			...empty,
 			error: wr.error,
 			weights: wr.weights,
 			ahp,
+			ahpMatrices,
 			options: options.map((o) => blankOption(o.id, 'incomplete'))
 		};
 	}
@@ -189,6 +194,7 @@ export function compute(model: DecisionModel): Result {
 		error: null,
 		weights: w,
 		ahp,
+		ahpMatrices,
 		options: results,
 		ranking,
 		topOptionId: ranking[0] ?? null,

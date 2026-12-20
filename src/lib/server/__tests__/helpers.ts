@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RatingsDoc, DecisionDoc } from '../../schema';
-import { A, B, C, P, Q, S } from '../../engine/__tests__/fixtures';
+import { A, B, G1, C, P, Q, S } from '../../engine/__tests__/fixtures';
 import { openDb, type Db } from '../db';
 import { runMigrations } from '../migrate';
 import { createRepo, type Repo } from '../repo';
@@ -36,7 +36,7 @@ export function makeEnv(maxUploadBytes = 1024 * 1024): TestEnv {
 /** F1 criteria + options as a draft decision document. */
 export function f1Doc(over: Partial<DecisionDoc> = {}): DecisionDoc {
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		title: 'F1',
 		description: '',
 		status: 'draft',
@@ -45,6 +45,7 @@ export function f1Doc(over: Partial<DecisionDoc> = {}): DecisionDoc {
 		chosenOptionId: null,
 		decisionNote: '',
 		decidedAt: null,
+		groups: [G1],
 		criteria: [P, Q, S],
 		options: [A, B, C],
 		ahpJudgments: [],

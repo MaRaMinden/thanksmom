@@ -156,7 +156,7 @@
 							</div>
 							<input
 								id={`ahp-${p.key}`}
-								class="mt-1 w-full"
+								class="bipolar-range mt-1 w-full"
 								type="range"
 								min="0"
 								max={AHP_STEPS - 1}

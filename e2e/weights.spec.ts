@@ -20,8 +20,14 @@ test('AHP (E2E 4): pairwise judgments show the CR warning; direct weights stay u
 	// Pairwise: slider position = 16 − index of the value in 1/9…9. P/Q = 3 → 6, P/S = 1/2 → 9, Q/S = 4 → 5.
 	await page.getByLabel('Pairwise').check();
 	await expect(page.getByTestId('ahp-count')).toHaveText('0 of 3 comparisons made');
+	await expect(page.getByTestId('ahp-words-0-1')).toHaveText(
+		'Price and Quality are equally important'
+	);
 	await page.getByTestId('ahp-slider-0-1').fill('6');
 	await page.getByTestId('ahp-slider-0-2').fill('9');
+	await expect(page.getByTestId('ahp-words-0-2')).toHaveText(
+		'Support is slightly more important than Price'
+	);
 	await page.getByTestId('ahp-slider-1-2').fill('5');
 	await expect(page.getByTestId('ahp-count')).toHaveText('3 of 3 comparisons made');
 	await expect(page.getByTestId('ahp-words-0-1')).toHaveText(

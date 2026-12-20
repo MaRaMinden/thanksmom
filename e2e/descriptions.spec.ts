@@ -7,6 +7,8 @@ const LONG = Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the **long**
 );
 
 async function expectNoSeriousViolations(page: Page) {
+	// Let slide-in/fade animations settle, so contrast is measured on the final colours.
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
 		.analyze();

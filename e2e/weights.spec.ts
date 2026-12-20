@@ -17,27 +17,27 @@ test('AHP (E2E 4): pairwise judgments show the CR warning; direct weights stay u
 	await expect(page.getByTestId('weight-pct-0')).toHaveText('43.8 %');
 	await saved(page);
 
-	// Pairwise: slider position = 16 − index of the value in 1/9…9. P/Q = 3 → 6, P/S = 1/2 → 9, Q/S = 4 → 5.
+	// Pairwise: slider positions 0…8 = 9, 7, 5, 3, 1, 1/3, 1/5, 1/7, 1/9 (odd values only). P/Q = 3 → 3, P/S = 1/3 → 5, Q/S = 3 → 3. CR 1.149 (see ahp.test.ts).
 	await page.getByLabel('Pairwise').check();
 	await expect(page.getByTestId('ahp-count')).toHaveText('0 of 3 comparisons made');
 	await expect(page.getByTestId('ahp-words-0-1')).toHaveText(
 		'Price and Quality are equally important'
 	);
-	await page.getByTestId('ahp-slider-0-1').fill('6');
-	await page.getByTestId('ahp-slider-0-2').fill('9');
+	await page.getByTestId('ahp-slider-0-1').fill('3');
+	await page.getByTestId('ahp-slider-0-2').fill('5');
 	await expect(page.getByTestId('ahp-words-0-2')).toHaveText(
-		'Support is slightly more important than Price'
+		'Support is moderately more important than Price'
 	);
-	await page.getByTestId('ahp-slider-1-2').fill('5');
+	await page.getByTestId('ahp-slider-1-2').fill('3');
 	await expect(page.getByTestId('ahp-count')).toHaveText('3 of 3 comparisons made');
 	await expect(page.getByTestId('ahp-words-0-1')).toHaveText(
 		'Price is moderately more important than Quality'
 	);
-	await expect(page.getByTestId('ahp-cr')).toHaveText('Consistency ratio (CR): 1.061');
+	await expect(page.getByTestId('ahp-cr')).toHaveText('Consistency ratio (CR): 1.149');
 	const warning = page.getByTestId('ahp-warning');
 	await expect(warning).toContainText('contradict');
 	await expect(warning).toContainText('Most inconsistent pair:');
-	await expect(page.getByTestId('ahp-weights')).toContainText('Price: 37.7 %');
+	await expect(page.getByTestId('ahp-weights')).toContainText('Price: 33.3 %');
 	await saved(page);
 
 	await page.reload();

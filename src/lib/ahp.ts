@@ -1,13 +1,26 @@
 import { AHP_VALUES, type AhpJudgment } from './schema';
 
-/** Slider position 0..16 ↔ AHP value. Left end = A 9× more important, middle = equal, right = B 9×. */
-export const AHP_STEPS = AHP_VALUES.length;
-export const AHP_MID = 8;
+/**
+ * Slider position 0..8 ↔ AHP value. Left end = A 9× more important, middle = equal, right = B 9×.
+ * The UI offers only Saaty's core odd values; stored 2/4/6/8 (and reciprocals) stay valid in the schema.
+ */
+export const AHP_SLIDER_VALUES: readonly number[] = [9, 7, 5, 3, 1, 1 / 3, 1 / 5, 1 / 7, 1 / 9];
+export const AHP_STEPS = AHP_SLIDER_VALUES.length;
+export const AHP_MID = 4;
+/** Nearest slider position on a log scale (so 2 → 3, 4 → 5, 1/2 → 1/3 …). */
 export const valueToPos = (v: number): number => {
-	const i = AHP_VALUES.findIndex((x) => Math.abs(x - v) < 1e-9);
-	return i < 0 ? AHP_MID : AHP_STEPS - 1 - i;
+	if (!(v > 0)) return AHP_MID;
+	const lv = Math.log(v);
+	let best = AHP_MID;
+	for (let p = 0; p < AHP_STEPS; p++)
+		if (
+			Math.abs(Math.log(AHP_SLIDER_VALUES[p]) - lv) <
+			Math.abs(Math.log(AHP_SLIDER_VALUES[best]) - lv)
+		)
+			best = p;
+	return best;
 };
-export const posToValue = (p: number): number => AHP_VALUES[AHP_STEPS - 1 - p];
+export const posToValue = (p: number): number => AHP_SLIDER_VALUES[p];
 
 /** Value "how much more important a is than b" for any ordered pair; null when not judged. */
 export function getJudgment(js: AhpJudgment[], a: string, b: string): number | null {

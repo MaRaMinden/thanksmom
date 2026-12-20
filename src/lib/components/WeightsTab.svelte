@@ -24,9 +24,12 @@
 
 	/** Word label for a judgment value "a over b". */
 	function label(a: string, b: string, v: number): string {
-		if (Math.abs(v - 1) < 1e-9) return t('ahp.equal', { a, b });
-		const level = t(`ahp.level.${Math.round(v >= 1 ? v : 1 / v)}` as MessageKey);
-		return v > 1 ? t('ahp.aMore', { a, b, level }) : t('ahp.bMore', { a, b, level });
+		if (valueToPos(v) === AHP_MID) return t('ahp.equal', { a, b });
+		const s = posToValue(valueToPos(v)); // stored 2/4/6/8 show as the nearest slider step
+		const level = t(`ahp.level.${Math.round(s >= 1 ? s : 1 / s)}` as MessageKey);
+		return valueToPos(v) < AHP_MID
+			? t('ahp.aMore', { a, b, level })
+			: t('ahp.bMore', { a, b, level });
 	}
 
 	const setWeight = (i: number, raw: string) => {

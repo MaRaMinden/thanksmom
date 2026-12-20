@@ -140,17 +140,12 @@
 						{const pos = $derived(v === null ? AHP_MID : valueToPos(v))}
 						{const words = $derived(label(p.a.name, p.b.name, v ?? 1))}
 						<li class="card">
-							<div class="flex items-center justify-between gap-2 text-sm font-medium">
-								<label for={`ahp-${p.key}`}>{t('ahp.pair', { a: p.a.name, b: p.b.name })}</label>
-								{#if v !== null}
-									<button
-										class="btn btn-sm btn-secondary font-normal"
-										aria-label={`${t('ahp.reset')}: ${p.a.name} vs ${p.b.name}`}
-										onclick={() => ws.clearJudgment(p.a.id, p.b.id)}
-									>
-										{t('ahp.reset')}
-									</button>
-								{/if}
+							<div
+								class="flex items-start justify-between gap-4 text-sm font-medium"
+								aria-hidden="true"
+							>
+								<span class="min-w-0 break-words text-left">{p.a.name}</span>
+								<span class="min-w-0 break-words text-right">{p.b.name}</span>
 							</div>
 							<input
 								id={`ahp-${p.key}`}
@@ -160,15 +155,24 @@
 								max={AHP_STEPS - 1}
 								step="1"
 								value={pos}
+								aria-label={t('ahp.slider', { a: p.a.name, b: p.b.name })}
 								aria-valuetext={words}
 								data-testid={`ahp-slider-${p.key}`}
 								oninput={(e) =>
 									ws.setJudgment(p.a.id, p.b.id, posToValue(Number(e.currentTarget.value)))}
 							/>
-							<div class="flex justify-between text-xs text-slate-700" aria-hidden="true">
-								<span>{p.a.name} 9×</span><span>=</span><span>{p.b.name} 9×</span>
+							<div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+								<p class="text-sm" data-testid={`ahp-words-${p.key}`}>{words}</p>
+								{#if v !== null}
+									<button
+										class="btn btn-sm btn-secondary font-normal"
+										aria-label={t('ahp.resetFor', { a: p.a.name, b: p.b.name })}
+										onclick={() => ws.clearJudgment(p.a.id, p.b.id)}
+									>
+										{t('ahp.reset')}
+									</button>
+								{/if}
 							</div>
-							<p class="text-sm" data-testid={`ahp-words-${p.key}`}>{words}</p>
 						</li>
 					{/each}
 				</ul>

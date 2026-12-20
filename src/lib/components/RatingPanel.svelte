@@ -6,6 +6,7 @@
 	import type { Criterion, Option, Rating } from '$lib/schema';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import LinkEditor from './LinkEditor.svelte';
+	import CriterionDescription from './CriterionDescription.svelte';
 
 	let {
 		ws,
@@ -112,6 +113,7 @@
 		</h2>
 		<button class="btn btn-secondary btn-sm" onclick={onclose}>{t('common.close')}</button>
 	</div>
+	<CriterionDescription text={criterion.description} />
 	<p class="text-sm text-slate-700">
 		{t(criterion.kind === 'scale' ? 'rate.panel.scale' : 'rate.panel.raw', {
 			worst: fmt(criterion.worst),

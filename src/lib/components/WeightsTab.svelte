@@ -3,6 +3,7 @@
 	import type { Workspace } from '$lib/client/workspace.svelte';
 	import { AHP_MID, AHP_STEPS, getJudgment, posToValue, valueToPos } from '$lib/ahp';
 	import WeightBars from './WeightBars.svelte';
+	import CriterionDescription from './CriterionDescription.svelte';
 
 	let { ws }: { ws: Workspace } = $props();
 	const doc = $derived(ws.doc);
@@ -89,7 +90,10 @@
 					<li
 						class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[12rem_1fr_6rem_5rem]"
 					>
-						<span class="font-medium sm:col-span-1">{c.name}</span>
+						<div class="min-w-0 sm:col-span-1">
+							<span class="font-medium">{c.name}</span>
+							<CriterionDescription text={c.description} />
+						</div>
 						<input
 							class="order-3 col-span-2 w-full sm:order-none sm:col-span-1"
 							type="range"
@@ -140,12 +144,15 @@
 						{const pos = $derived(v === null ? AHP_MID : valueToPos(v))}
 						{const words = $derived(label(p.a.name, p.b.name, v ?? 1))}
 						<li class="card">
-							<div
-								class="flex items-start justify-between gap-4 text-sm font-medium"
-								aria-hidden="true"
-							>
-								<span class="min-w-0 break-words text-left">{p.a.name}</span>
-								<span class="min-w-0 break-words text-right">{p.b.name}</span>
+							<div class="grid grid-cols-2 items-start gap-4 text-sm">
+								<div class="min-w-0 break-words">
+									<span class="font-medium" aria-hidden="true">{p.a.name}</span>
+									<CriterionDescription text={p.a.description} />
+								</div>
+								<div class="min-w-0 break-words text-right">
+									<span class="font-medium" aria-hidden="true">{p.b.name}</span>
+									<CriterionDescription text={p.b.description} align="right" />
+								</div>
 							</div>
 							<input
 								id={`ahp-${p.key}`}

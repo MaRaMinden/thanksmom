@@ -3,6 +3,8 @@
 	import type { Workspace } from '$lib/client/workspace.svelte';
 	import RatingCell from './RatingCell.svelte';
 	import RatingPanel from './RatingPanel.svelte';
+	import CriterionDescription from './CriterionDescription.svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 
 	let { ws }: { ws: Workspace } = $props();
 	const doc = $derived(ws.doc);
@@ -15,6 +17,8 @@
 		const criterion = doc.criteria.find((c) => c.id === sel!.c);
 		return option && criterion ? { option, criterion } : null;
 	});
+	const infoOpen = new SvelteSet<string>();
+	const toggleInfo = (id: string) => (infoOpen.has(id) ? infoOpen.delete(id) : infoOpen.add(id));
 	const total = $derived(doc.options.length * doc.criteria.length);
 </script>
 
@@ -37,7 +41,29 @@
 						<tr>
 							<th scope="col" class="p-1 text-left text-sm">{t('rate.option')}</th>
 							{#each doc.criteria as c (c.id)}
-								<th scope="col" class="min-w-28 p-1 text-left text-sm font-medium">{c.name}</th>
+								<th
+									scope="col"
+									class="min-w-28 max-w-56 p-1 text-left align-top text-sm font-medium"
+								>
+									<span>{c.name}</span>
+									{#if c.description.trim()}
+										<button
+											type="button"
+											class="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-400 text-xs font-semibold text-slate-800"
+											aria-label={t('desc.info', { name: c.name })}
+											aria-expanded={infoOpen.has(c.id)}
+											aria-controls={`col-desc-${c.id}`}
+											onclick={() => toggleInfo(c.id)}
+										>
+											i
+										</button>
+										{#if infoOpen.has(c.id)}
+											<div id={`col-desc-${c.id}`} class="mt-1 font-normal">
+												<CriterionDescription text={c.description} />
+											</div>
+										{/if}
+									{/if}
+								</th>
 							{/each}
 						</tr>
 					</thead>
